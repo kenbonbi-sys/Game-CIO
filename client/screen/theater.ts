@@ -251,7 +251,7 @@ export class Theater {
 
   /** where to hang a name tag / emoji over someone, in world space */
   headOf(p: Person): THREE.Vector3 | null {
-    if (p.seat != null) { const [x, y, z] = seatPos(p.seat); return new THREE.Vector3(x, y + 1.55 + p.hop * 0.25, z); }
+    if (p.seat != null) { const [x, y, z] = seatPos(p.seat); return new THREE.Vector3(x, y + 1.3 + p.hop * 0.25, z); }
     if (p.stand != null) { const [x, y, z] = standPos(p.stand); return new THREE.Vector3(x, y + 2.15 + p.hop * 0.25, z); }
     return null;
   }

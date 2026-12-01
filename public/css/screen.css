@@ -40,8 +40,8 @@ body:not([data-phase="lobby"]) #lobby .panel { transform: translateX(-760px) rot
 /* name tags over the heads */
 #tags { position: absolute; inset: 0; pointer-events: none; }
 .tag {
-  position: absolute; left: 0; top: 0; white-space: nowrap; padding: 3px 12px 4px; border-radius: 12px;
-  font: 800 21px var(--ui); color: var(--ink); background: var(--paper); border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink);
+  position: absolute; left: 0; top: 0; white-space: nowrap; padding: 1px 9px 2px; border-radius: 10px;
+  font: 800 17px var(--ui); color: var(--ink); background: var(--paper); border: 3px solid var(--ink); box-shadow: 2px 2px 0 var(--ink);
   transition: opacity .3s; will-change: transform;
 }
 .tag.off { opacity: 0; }
