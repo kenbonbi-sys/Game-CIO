@@ -40,7 +40,9 @@ Server in ra 3 đường dẫn. Điện thoại phải cùng Wi-Fi với laptop.
 Giống repo Game-Info-Session: một web service Node, không database, file `render.yaml` có sẵn.
 
 1. Đẩy thư mục này lên một repo GitHub (6 file phim trong `public/film/` ~144 MB, mỗi file < 100 MB nên GitHub nhận).
-2. Render → **New → Blueprint** → chọn repo → đặt `HOST_KEY`. (Tuỳ chọn `ELEVENLABS_API_KEY` để nút "Thu giọng" hoạt động.)
+2. Render → **New → Blueprint** → chọn repo → đặt `HOST_KEY` (mã riêng, không dùng `demo38` của bản chạy thử). Tuỳ chọn `ELEVENLABS_API_KEY` để nút "Thu giọng" hoạt động.
+   Key chỉ nằm trong phần Environment của Render: không có trong repo, server dùng nó để gọi ElevenLabs và không bao giờ gửi xuống trình duyệt.
+   Nút "Thu giọng" chỉ thu câu đang có trong lời MC (≤ 400 ký tự), mỗi lần một câu, không thu lại câu đã thu, tối đa `RECORD_MAX` câu mỗi lần server chạy (mặc định 30, đặt `0` để tắt hẳn).
 3. Mở `https://<tên-app>.onrender.com/host?key=<HOST_KEY>`.
 
 Gói free **ngủ sau 15 phút không ai truy cập** và mất ~1 phút để dậy, đồng thời **quên hết người chơi**. Mở trang máy chiếu ít nhất 5 phút trước giờ chiếu và để nguyên (kết nối của nó giữ server thức). Nếu server lỡ khởi động lại giữa chừng, điện thoại tự vào lại với tên, đồ và ghế cũ.

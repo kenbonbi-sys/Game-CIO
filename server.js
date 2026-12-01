@@ -152,9 +152,23 @@ async function serveFile(req, res, path) {
 }
 
 // ---------------------------------------------------------------- live MC recordings (optional, ElevenLabs)
+// The API key never leaves this process: browsers only ever learn `voice: true/false` from /api/info. What the
+// moderator CAN do is spend credits, so a recording is limited to a line that is in the MC script right now (≤ 400
+// characters, show.setLineText caps it), one at a time, never twice for the same text, and RECORD_MAX per server run.
+const RECORD_MAX = /^\d+$/.test(process.env.RECORD_MAX ?? "") ? Number(process.env.RECORD_MAX) : 30; // 0 = recording off
 const liveFiles = new Map(); // hash -> Buffer
+let recordCount = 0, recording = false;
 async function recordLine(text) {
   if (!ELEVEN_KEY || !MC_VOICE) throw new Error("Server chưa có ELEVENLABS_API_KEY / MC_VOICE_ID");
+  if (!show.mc.some((l) => l.text === text)) throw new Error("Chỉ thu được câu đang có trong lời MC");
+  if (show.liveAudio.has(text)) return;
+  if (recording) throw new Error("Đang thu một câu khác, chờ vài giây");
+  if (recordCount >= RECORD_MAX) throw new Error(`Đã thu đủ ${RECORD_MAX} câu trong lần chạy này (giới hạn để không tốn credit)`);
+  recording = true;
+  recordCount++;
+  try { await synth(text); } finally { recording = false; }
+}
+async function synth(text) {
   const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${MC_VOICE}?output_format=mp3_44100_128`, {
     method: "POST",
     headers: { "xi-api-key": ELEVEN_KEY, "Content-Type": "application/json" },
