@@ -226,10 +226,11 @@ const CAM: Record<string, CamPose> = {
   lobby: { pos: [1.1, 3.8, -8.6], look: [2.35, 1.55, -0.6], fov: 50 },
   stage: { pos: [0, 3.75, 4.55], look: [0, 3.05, -9], fov: 40 },
   stageIn: { pos: [0, 3.55, 3.7], look: [0, 3.05, -9], fov: 40 }, // where the curtain phase's slow dolly ends
+  door: { pos: [1.4, 2.9, -2.4], look: [-4.6, 2.15, -8.2], fov: 36 }, // on the left wing door the MC uses
   mc: { pos: [0.55, 2.8, -1.6], look: [-0.15, 2.15, -8.1], fov: 27 },
   screen: { pos: [0, SCREEN.cy, SCREEN.z + SCREEN_D], look: [0, SCREEN.cy, SCREEN.z], fov: 40 },
 };
-const REST: Record<string, string> = { lobby: "lobby", curtain: "stageIn", mc: "mc", mcExit: "stage", film: "screen", vote: "screen", result: "screen", end: "stage" };
+const REST: Record<string, string> = { lobby: "lobby", curtain: "stageIn", mc: "mc", mcExit: "door", film: "screen", vote: "screen", result: "screen", end: "stage" };
 const mixCam = (a: CamPose, b: CamPose, t: number): CamPose => ({ pos: lerp3(a.pos, b.pos, t), look: lerp3(a.look, b.look, t), fov: lerp(a.fov, b.fov, t) });
 const bez = (a: V3, m: V3, b: V3, t: number): V3 => lerp3(lerp3(a, m, t), lerp3(m, b, t), t);
 
@@ -252,11 +253,14 @@ function camAt(ph: string, el: number, prev: string | null, t: number, mcX: numb
       return mixCam(CAM.stage, CAM.stageIn, k);
     }
     case "mc": {
-      const k = easeIO(el / 3.4);
-      const base = mixCam(prev === "curtain" ? CAM.stageIn : CAM.stage, CAM.mc, k);
+      // turn to the wing door, watch the MC come through it, then move in on them at their mark
+      const start = prev === "curtain" ? CAM.stageIn : CAM.stage;
+      if (el < TIMING.mcIn - 0.4) return mixCam(start, CAM.door, easeIO(el / DOOR_T0));
+      const k = easeIO((el - TIMING.mcIn + 0.4) / 2.2);
+      const base = mixCam(CAM.door, CAM.mc, k);
       return { ...base, pos: [base.pos[0] + mcX * 0.12 * k, base.pos[1], base.pos[2]], look: [lerp(base.look[0], mcX * 0.55, k), base.look[1], base.look[2]] };
     }
-    case "mcExit": return mixCam(CAM.mc, CAM.stage, easeIO(el / (TIMING.mcOut + 0.6)));
+    case "mcExit": return mixCam(CAM.mc, CAM.door, easeIO(el / 1.4));
     case "film": {
       if (!pushing()) return CAM.screen;
       const k = easeIO(el / TIMING.push);
@@ -291,20 +295,32 @@ function curtainAt(ph: string, el: number, prev: string | null) {
 }
 /** the MC presents from beside the screen, so the poster stays readable behind them */
 const MC_X = -2.6;
+const MC_BACKSTAGE = -6.3; // inside the dark room behind the left wing door
+const DOOR_T0 = 1.0; // the camera has turned to the door
+const DOOR_OPEN = 1.7; // the door is open; the MC steps out
+const STEP_T0 = 1.6;
+/** [left, right] wing door: opens for the MC, shuts behind them */
+function doorsAt(ph: string, el: number): [number, number] {
+  if (ph === "mc") return [smooth((el - DOOR_T0) / (DOOR_OPEN - DOOR_T0)) * (1 - smooth((el - TIMING.mcIn + 0.8) / 0.6)), 0];
+  if (ph === "mcExit") return [smooth((el - 0.25) / 0.6) * (1 - smooth((el - TIMING.mcOut + 0.65) / 0.6)), 0];
+  return [0, 0];
+}
 function mcAt(ph: string, el: number, talk: number, t: number): McPose {
   const off: McPose = { visible: false, x: 0, walking: false, dir: 1, walkPhase: 0, talk: 0, expr: "smile", arms: "hang", blink: 0, tilt: 0 };
   const blink = (t % 3.7) < 0.12 ? 1 : 0;
   if (ph === "mc") {
     const line = S.mc[S.mcLine] ?? {};
-    if (el < TIMING.mcIn) return { ...off, visible: true, x: lerp(-5.7, MC_X, el / TIMING.mcIn), walking: true, dir: 1, walkPhase: el * 1.05, expr: "grin", blink };
+    // the door swings open first (0 .. 0.7 s), then the MC steps out of the dark doorway
+    if (el < STEP_T0) return { ...off, visible: el > DOOR_T0, x: MC_BACKSTAGE, expr: "grin", arms: "hang", blink };
+    if (el < TIMING.mcIn) { const k = (el - STEP_T0) / (TIMING.mcIn - STEP_T0); return { ...off, visible: true, x: lerp(MC_BACKSTAGE, MC_X, k), walking: true, dir: 1, walkPhase: el * 1.2, expr: "grin", blink }; }
     const idle = Math.sin(t * 1.3) * 2;
     return { ...off, visible: true, x: MC_X, talk, expr: (line.expr ?? "smile") as Expr, arms: (line.arms ?? "present") as ArmPose, blink, tilt: idle };
   }
   if (ph === "mcExit") {
     if (el < 0.5) return { ...off, visible: true, x: MC_X, expr: "grin", arms: "present", blink };
-    const k = (el - 0.5) / (TIMING.mcOut - 0.2);
-    if (k > 1) return off;
-    return { ...off, visible: true, x: lerp(MC_X, -5.9, k), walking: true, dir: -1, walkPhase: el * 1.7, expr: "grin", blink }; // back into the left wing
+    // back through the left wing door; they stay in the doorway until it has shut in front of them
+    const k = Math.min(1, (el - 0.5) / (TIMING.mcOut - 1.2));
+    return { ...off, visible: true, x: lerp(MC_X, MC_BACKSTAGE, k), walking: k < 1, dir: -1, walkPhase: el * 1.6, expr: "grin", blink };
   }
   return off;
 }
@@ -510,6 +526,7 @@ function frame(draw: boolean | number = true) {
   const f: Frame = {
     cam: camAt(ph, el, prev, t, mc.x), house: houseAt(ph, el, prev), spot: ph === "mc" ? smooth(el / 0.8) : ph === "mcExit" ? 1 - smooth((el - TIMING.mcOut * 0.55) / (TIMING.mcOut * 0.45)) : 0,
     curtain: curtainAt(ph, el, prev), screenTex: useVideo ? videoTex : posterTexCur, screenK: useVideo ? 1.0 : 0.95, mc,
+    doors: S ? doorsAt(ph, el) : [0, 0],
     people, showStanding: false, // people still dressing are listed in the lobby ticker instead
   };
   const ov = (window as any).__cam as CamPose | undefined; // rehearsal aid: window.__cam = { pos, look, fov }

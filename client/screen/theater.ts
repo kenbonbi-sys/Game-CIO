@@ -8,6 +8,7 @@
 //   back wall z = 5.0 with the projection booth and the exit
 import * as THREE from "three";
 import { Batch, V, lam, unlit, box, boxGeo, quad, quadUp, quadDown } from "../engine/kit";
+import { mergeGeometries as mergeGeos } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { TONE, CHAR } from "../engine/shade";
 import { NOINK } from "../engine/ink";
 import { Pool, Actor, Fx, light2D, contactDraw } from "../engine/cards";
@@ -24,6 +25,7 @@ export const ROW_Z = (r: number) => -3.0 + r * 1.25;
 export const ROW_Y = (r: number) => r * 0.34;
 export const SEAT_X = (c: number) => (c - (COLS - 1) / 2) * 1.0;
 const CUR_COLS = 88, CUR_ROWS = 24;
+const ROOM_LIT = new THREE.Color("#8a5a32");
 const SIT_BASE = 0.33; // card base above the tier floor for a seated person (hips on the cushion)
 const SEAT_FRONT = -0.3; // ... and how far in front of the row line it stands
 
@@ -37,6 +39,8 @@ export type McPose = { visible: boolean; x: number; walking: boolean; dir: 1 | -
 export type Frame = {
   cam: CamPose; house: number; spot: number; curtain: number;
   screenTex: THREE.Texture; screenK: number; mc: McPose; people: Person[]; showStanding: boolean;
+  /** how far each wing door is open, 0..1: [left, right] */
+  doors: [number, number];
 };
 
 const MC_OUTFIT: Outfit = { jacket: "#7a2f4a", under: "#fbf5e8", tie: "#f2c14e", pants: "#2f3342", boots: "#1f1f24", hat: "hair", hair: "#241d1d", skin: "#f5c9a0" };
@@ -68,6 +72,8 @@ export class Theater {
   private sun = new THREE.DirectionalLight("#fff1dc", 2.6);
   private curtains: { mesh: THREE.Mesh; side: number; tie: THREE.Mesh }[] = [];
   private curtainMats: THREE.MeshLambertMaterial[] = [];
+  private doorMats: THREE.MeshLambertMaterial[] = [];
+  private doors: { pivot: THREE.Group; side: number; room: THREE.MeshBasicMaterial; spill: THREE.MeshBasicMaterial }[] = [];
   private screenMat: THREE.MeshBasicMaterial;
   private glow: { mat: THREE.MeshBasicMaterial; base: THREE.Color }[] = [];
   private beam: THREE.Mesh; private beamMat: THREE.MeshBasicMaterial;
@@ -94,6 +100,9 @@ export class Theater {
       curtain: lam("c_curtain", () => ({ map: velvetTex("c_curtVel", "#b3243a"), side: THREE.DoubleSide })),
       door: lam("c_door", () => ({ color: "#26262a" })),
       black: unlit("c_black", () => ({ color: new THREE.Color("#050407") })),
+      blackDS: new THREE.MeshBasicMaterial({ color: new THREE.Color("#050407"), side: THREE.DoubleSide, fog: false }),
+      wingDoor: lam("c_wingDoor", () => ({ color: "#6a4632" })),
+      wingDoorPanel: lam("c_wingDoorPanel", () => ({ color: "#7d5640" })),
     };
     const W = HALL.halfW, S = STAGE;
 
@@ -119,7 +128,36 @@ export class Theater {
       // wing door segment: lintel above a dark opening (z -9.0 .. -7.4, y 1.0 .. 3.6)
       const z0 = S.prosc, z1 = -7.4, yt = 3.6;
       b.add(sx < 0 ? quad(V(x, yt, z1), V(x, yt, z0), V(x, HALL.ceil, z0), V(x, HALL.ceil, z1)) : quad(V(x, yt, z0), V(x, yt, z1), V(x, HALL.ceil, z1), V(x, HALL.ceil, z0)), m.wall);
-      b.add(boxGeo(V(sx < 0 ? -W - 1.4 : W, S.top, z0), V(sx < 0 ? -W : W + 1.4, yt, z1)), m.black); // backstage darkness
+      // backstage: a dark room open toward the stage, so the door can swing into it and the MC is seen in the doorway
+      const xb = sx * (W + 1.8), xo = sx * W;
+      m.blackDS = new THREE.MeshBasicMaterial({ color: new THREE.Color("#050407"), side: THREE.DoubleSide, fog: false });
+      b.add(quad(V(xb, S.top, z0), V(xb, S.top, z1), V(xb, yt, z1), V(xb, yt, z0)), m.blackDS);
+      b.add(quad(V(xo, S.top, z0), V(xb, S.top, z0), V(xb, S.top, z1), V(xo, S.top, z1)), m.blackDS);
+      b.add(quad(V(xo, yt, z0), V(xb, yt, z0), V(xb, yt, z1), V(xo, yt, z1)), m.blackDS);
+      b.add(quad(V(xo, S.top, z0), V(xb, S.top, z0), V(xb, yt, z0), V(xo, yt, z0)), m.blackDS);
+      b.add(quad(V(xo, S.top, z1), V(xb, S.top, z1), V(xb, yt, z1), V(xo, yt, z1)), m.blackDS);
+      // the door itself: hinged on the audience-side jamb, opens inward (away from the stage)
+      const pivot = new THREE.Group();
+      pivot.position.set(xo, S.top, z1);
+      const leafW = z1 - z0, leafH = yt - S.top - 0.02;
+      const leaf = new THREE.Mesh(boxGeo(V(-0.035, 0, -leafW + 0.02), V(0.035, leafH, 0)), m.wingDoor);
+      leaf.castShadow = true; leaf.receiveShadow = true;
+      const panelGeo = (zz: number) => boxGeo(V(-0.05, 0.25, zz - 0.62), V(0.05, leafH - 0.25, zz - 0.08));
+      const panels = new THREE.Mesh(mergeGeos([panelGeo(0), panelGeo(-0.78)]), m.wingDoorPanel);
+      const knob = new THREE.Mesh(box(0, 1.05, -leafW + 0.22, 0.16, 0.08, 0.08), m.gold);
+      pivot.add(leaf, panels, knob);
+      R.add(pivot);
+      // light spilling out of the doorway onto the stage floor when the door is open
+      const spillMat = new THREE.MeshBasicMaterial({ map: poolTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0, color: new THREE.Color("#ffc27a") });
+      const spill = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), spillMat);
+      spill.rotation.x = -Math.PI / 2; spill.layers.set(NOINK);
+      spill.position.set(xo - sx * 0.9, S.top + 0.006, (z0 + z1) / 2); spill.scale.set(2.0, 1.9, 1);
+      R.add(spill);
+      this.doors.push({ pivot, side: sx, room: m.blackDS, spill: spillMat });
+      // glowing exit sign over the door, facing the stage
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.34), new THREE.MeshBasicMaterial({ map: exitTex(), color: new THREE.Color(1.4, 1.4, 1.4), fog: false }));
+      sign.rotation.y = -sx * Math.PI / 2; sign.position.set(xo - sx * 0.02, yt + 0.42, (z0 + z1) / 2);
+      R.add(sign); this.glow.push({ mat: sign.material as THREE.MeshBasicMaterial, base: new THREE.Color(1.4, 1.4, 1.4) });
       b.add(boxGeo(V(sx < 0 ? -W - 0.02 : W - 0.06, yt - 0.04, z0 - 0.05), V(sx < 0 ? -W + 0.06 : W + 0.02, yt + 0.1, z1 + 0.05)), m.gold); // lintel trim
       // sconces
       for (const z of [-5.2, -1.2, 2.8]) {
@@ -188,6 +226,7 @@ export class Theater {
       this.curtains.push({ mesh, side, tie });
     }
     this.curtainMats = [m.curtain];
+    this.doorMats = [m.wingDoor, m.wingDoorPanel];
     const valMat = lam("c_valance", () => ({ map: valanceTex(), alphaTest: 0.5, side: THREE.DoubleSide }));
     const val = new THREE.Mesh(quad(V(-S.open - 0.05, S.openTop - 1.05, S.prosc - 0.26), V(S.open + 0.05, S.openTop - 1.05, S.prosc - 0.26), V(S.open + 0.05, S.openTop + 0.05, S.prosc - 0.26), V(-S.open - 0.05, S.openTop + 0.05, S.prosc - 0.26)), valMat);
     val.receiveShadow = true;
@@ -304,7 +343,14 @@ export class Theater {
 
     // ---- curtain + screen: stage lights keep the velvet readable while the house goes dark ----
     this.setCurtain(f.curtain);
+    for (const d of this.doors) {
+      const o = d.side < 0 ? f.doors[0] : f.doors[1];
+      d.pivot.rotation.y = (d.side < 0 ? 1 : -1) * 1.35 * o;
+      d.room.color.set("#050407").lerp(ROOM_LIT, Math.min(1, o * 1.5)); // the lit corridor behind the door
+      d.spill.opacity = 0.55 * o;
+    }
     for (const cm of this.curtainMats) cm.color.setScalar(Math.max(1, 0.62 / k));
+    for (const dm of this.doorMats) dm.color.setScalar(Math.max(1, 0.34 / k));
     if (this.screenMat.map !== f.screenTex) { this.screenMat.map = f.screenTex; this.screenMat.needsUpdate = true; }
     this.screenMat.color.setScalar(f.screenK);
 

@@ -57,9 +57,9 @@ export const PHASES = ["lobby", "curtain", "mc", "mcExit", "film", "vote", "resu
 export const TIMING = {
   swing: 3.6, // lobby camera (looking at the audience) swings round behind the seats to face the stage
   curtain: 4.2, // the house lights dim and the curtain opens
-  mcIn: 2.6, // spotlight finds the MC walking on from the left wing
+  mcIn: 4.0, // the MC opens the left wing door (exit sign), steps out and walks to their mark; the door closes behind
   lineGap: 0.45, // pause between two MC lines when they run by themselves
-  mcOut: 2.4, // the MC walks off to the right
+  mcOut: 3.4, // the MC walks back through the same door, which closes after them
   push: 2.4, // camera pushes into the screen, the film fades in
   result: 5.0, // the winning card is held this long before the next segment starts
   allVotedGrace: 4, // when every seated person has voted, the countdown drops to this many seconds
