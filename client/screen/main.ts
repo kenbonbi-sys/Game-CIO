@@ -387,7 +387,6 @@ function drawQr(url: string) {
   g.fillStyle = "#fff8ea"; g.fillRect(0, 0, px, px);
   g.fillStyle = "#241726";
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) g.fillRect(Math.floor((c + 1) * cell), Math.floor((r + 1) * cell), Math.ceil(cell), Math.ceil(cell));
-  $("joinurl").textContent = url.replace(/^https?:\/\//, "");
 }
 let qrFor = "";
 
