@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#14121a">
+<title>38% · Vào rạp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/theme.css">
+<link rel="stylesheet" href="/css/phone.css">
+</head>
+<body>
+<div class="valance" aria-hidden="true"></div>
+<main id="app">
+
+  <!-- 1. join -->
+  <section id="v-join" class="view">
+    <div class="hero">
+      <div class="kicker">CIO Team Day · Phim tình huống tương tác</div>
+      <h1 class="logo">38%</h1>
+      <p class="lede">Chào mừng tới rạp! Chọn đồ, chọn ghế, rồi cùng quyết định câu chuyện đi về đâu.</p>
+    </div>
+    <form id="joinform" class="card form">
+      <label for="name">Tên hiển thị trong rạp</label>
+      <input id="name" maxlength="18" autocomplete="nickname" placeholder="VD: Minh Anh" required>
+      <button class="btn" type="submit">Vào rạp →</button>
+      <div class="err" id="joinerr"></div>
+    </form>
+  </section>
+
+  <!-- 2. wardrobe -->
+  <section id="v-wardrobe" class="view">
+    <header class="bar"><div class="h">Phòng thay đồ</div><button class="btn alt small" id="dice" type="button">🎲 Ngẫu nhiên</button></header>
+    <div class="mirror"><canvas id="me" width="600" height="840"></canvas><div class="spot"></div></div>
+    <nav class="tabs" id="tabs"></nav>
+    <div class="opts card" id="opts"></div>
+    <div class="foot"><button class="btn" id="wdone" type="button">Xong · chọn ghế →</button></div>
+  </section>
+
+  <!-- 3. seats -->
+  <section id="v-seats" class="view">
+    <header class="bar"><button class="btn alt small" id="sback" type="button">← Đổi đồ</button><div class="h">Chọn ghế</div></header>
+    <div class="screenbar">MÀN HÌNH</div>
+    <div class="seatmap" id="seatmap"></div>
+    <p class="hint" id="seathint">Chạm vào một ghế trống.</p>
+    <div class="foot"><button class="btn" id="sdone" type="button" disabled>Vào chỗ ✓</button></div>
+  </section>
+
+  <!-- 4. in the seat: follows the show -->
+  <section id="v-main" class="view">
+    <header class="bar me">
+      <canvas id="mini" width="120" height="120"></canvas>
+      <div class="who"><b id="mname"></b><span id="mseat"></span></div>
+      <button class="btn alt small" id="medit" type="button">Đổi đồ / ghế</button>
+    </header>
+    <div id="stagecard" class="card status"></div>
+    <div id="votebox" class="votebox"></div>
+    <div class="reacts" id="reacts"></div>
+  </section>
+
+  <section id="v-gone" class="view">
+    <div class="card status"><h2>Bạn đã rời rạp</h2><p>MC đã mời bạn ra khỏi phòng chiếu.</p><button class="btn" id="rejoin" type="button">Vào lại</button></div>
+  </section>
+</main>
+<div id="net" class="net">Đang nối lại…</div>
+<script type="module" src="/dist/phone.js"></script>
+</body>
+</html>

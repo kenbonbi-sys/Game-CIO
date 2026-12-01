@@ -1,0 +1,42 @@
+/* The film's design system ("38%"): plum ink outlines, warm paper, three choice colours, Baloo 2 + Be Vietnam Pro.
+   Cards = paper with a thick ink border and a hard offset shadow; titles = Baloo 2 with an ink stroke. */
+:root {
+  --ink: #241726;
+  --paper: #fff8ea;
+  --paper-2: #f3e9d4;
+  --a: #E0533D;
+  --b: #F2C14E;
+  --c: #2B8A8F;
+  --wine: #7a2f4a;
+  --velvet: #b3243a;
+  --bg: #14121a;
+  --bg-2: #221b2a;
+  --muted: rgba(255, 248, 234, 0.7);
+  --ui: "Be Vietnam Pro", system-ui, sans-serif;
+  --title: "Baloo 2", "Be Vietnam Pro", sans-serif;
+  --r: 22px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--paper); font-family: var(--ui); -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+.hidden { display: none !important; }
+
+.card {
+  background: var(--paper); color: var(--ink);
+  border: 5px solid var(--ink); border-radius: var(--r);
+  box-shadow: 7px 7px 0 var(--ink);
+}
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45em;
+  font: 800 1rem var(--ui); color: var(--ink); background: var(--b);
+  border: 3px solid var(--ink); border-radius: 14px; padding: .7em 1.2em;
+  box-shadow: 4px 4px 0 var(--ink); cursor: pointer; transition: transform .08s, box-shadow .08s;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+.btn.alt { background: var(--paper); }
+.btn.red { background: var(--a); color: var(--paper); }
+.btn.teal { background: var(--c); color: var(--paper); }
+.btn:disabled { opacity: .45; cursor: default; }
+.stroke { -webkit-text-stroke: .12em var(--ink); paint-order: stroke fill; }
+.titlefont { font-family: var(--title); font-weight: 800; }

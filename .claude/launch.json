@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "f38-cinema", "runtimeExecutable": "node", "runtimeArgs": ["server.js", "--port=5180"], "port": 5180, "env": { "HOST_KEY": "demo38" } }
+  ]
+}

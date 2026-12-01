@@ -1,0 +1,22 @@
+# Render blueprint: https://render.com/docs/blueprint-spec
+# Một web service duy nhất: trạng thái buổi chiếu nằm trong RAM nên KHÔNG được scale > 1 instance.
+services:
+  - type: web
+    name: f38-cinema
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Mã cho /screen và /host. Tự đặt khi bấm Deploy (Render sẽ hỏi).
+      - key: HOST_KEY
+        sync: false
+      # Không bắt buộc: có hai biến này thì MC sửa câu xong bấm "Thu giọng" là có giọng mới ngay trên server.
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: MC_VOICE_ID
+        value: M0rVwr32hdQ5UXpkI3ni

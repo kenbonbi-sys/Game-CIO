@@ -1,0 +1,116 @@
+/* Projector: a fixed 1920 x 1080 stage scaled to fit (black bars if the aspect differs). */
+html, body { height: 100%; overflow: hidden; background: #000; cursor: none; }
+body.preview { cursor: default; }
+#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 50% 50%; overflow: hidden; background: #0b0910; }
+#gl { position: absolute; inset: 0; width: 1920px; height: 1080px; display: block; }
+#film { position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: contain; background: #000; opacity: 0; pointer-events: none; }
+
+/* ---------------- lobby ---------------- */
+#lobby { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .6s; }
+#lobby.on { opacity: 1; }
+#lobby .panel {
+  position: absolute; left: 64px; top: 58px; width: 520px; padding: 26px 34px 30px;
+  background: var(--paper); color: var(--ink); border: 7px solid var(--ink); border-radius: 30px; box-shadow: 12px 12px 0 var(--ink);
+  transform: rotate(-1.2deg); text-align: center;
+  transition: transform .8s cubic-bezier(.5,-0.4,.7,.2);
+}
+body:not([data-phase="lobby"]) #lobby .panel { transform: translateX(-760px) rotate(-8deg); }
+#lobby .kicker { font: 700 19px var(--ui); letter-spacing: .02em; color: var(--wine); }
+#lobby .title { font: 800 150px/0.95 var(--title); color: var(--paper); -webkit-text-stroke: 16px var(--ink); paint-order: stroke fill; text-shadow: 9px 9px 0 var(--ink); margin: 6px 0 10px; }
+#lobby .qrbox { background: var(--paper); border: 6px solid var(--ink); border-radius: 22px; padding: 12px; width: 400px; height: 400px; margin: 0 auto; box-shadow: 6px 6px 0 var(--ink); }
+#lobby .qrbox canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+#lobby .scan { font: 800 44px var(--title); margin-top: 18px; }
+#lobby .url { font: 700 22px var(--ui); color: var(--wine); word-break: break-all; }
+#lobby .steps { list-style: none; display: flex; justify-content: center; gap: 18px; padding: 0; margin: 16px 0 0; font: 700 21px var(--ui); }
+#lobby .steps b { display: inline-grid; place-items: center; width: 34px; height: 34px; margin-right: 7px; border-radius: 50%; border: 3px solid var(--ink); background: var(--b); font: 800 20px var(--title); }
+#lobby .steps li:nth-child(2) b { background: var(--a); color: var(--paper); }
+#lobby .steps li:nth-child(3) b { background: var(--c); color: var(--paper); }
+#lobby .seatsign {
+  position: absolute; right: 64px; top: 58px; padding: 16px 26px 20px; text-align: center;
+  background: var(--ink); border: 6px solid var(--b); border-radius: 22px; box-shadow: 8px 8px 0 rgba(0,0,0,.45); transform: rotate(1.4deg);
+}
+#lobby .seatsign .label { font: 700 22px var(--ui); color: var(--b); }
+#lobby .seatsign .count { font: 800 76px/1 var(--title); color: var(--paper); }
+#lobby .dots { display: grid; grid-template-columns: repeat(5, 18px); gap: 7px; justify-content: center; margin-top: 10px; }
+#lobby .dots i { width: 18px; height: 18px; border-radius: 50%; border: 3px solid #5a4a5e; background: transparent; transition: background .3s, border-color .3s; }
+#lobby .dots i.on { background: var(--a); border-color: var(--paper); }
+#lobby .dressing { position: absolute; right: 64px; bottom: 44px; font: 600 26px var(--ui); color: var(--paper); text-shadow: 0 2px 0 var(--ink), 0 0 12px rgba(0,0,0,.7); max-width: 1100px; text-align: right; }
+#lobby .dressing b { color: var(--b); }
+
+/* name tags over the heads */
+#tags { position: absolute; inset: 0; pointer-events: none; }
+.tag {
+  position: absolute; left: 0; top: 0; white-space: nowrap; padding: 3px 12px 4px; border-radius: 12px;
+  font: 800 21px var(--ui); color: var(--ink); background: var(--paper); border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink);
+  transition: opacity .3s; will-change: transform;
+}
+.tag.off { opacity: 0; }
+
+/* ---------------- MC subtitles (the film's subtitle look) ---------------- */
+#sub { position: absolute; left: 0; right: 0; bottom: 58px; display: flex; flex-direction: column; align-items: center; gap: 10px; opacity: 0; transform: translateY(16px); transition: opacity .35s, transform .35s; pointer-events: none; }
+#sub.on { opacity: 1; transform: none; }
+#sub .who { font: 800 30px var(--title); color: var(--ink); background: var(--b); border: 5px solid var(--ink); border-radius: 14px; padding: 2px 14px 0; box-shadow: 4px 4px 0 var(--ink); transform: rotate(-3deg); align-self: center; }
+#sub .line { max-width: 1480px; font: 700 46px/1.3 var(--ui); color: var(--paper); -webkit-text-stroke: 9px var(--ink); paint-order: stroke fill; text-align: center; }
+
+/* ---------------- vote over the film's choice frame ---------------- */
+#vote { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s; }
+#vote.on { opacity: 1; }
+#vote .vhead { position: absolute; left: 60px; top: 46px; font: 800 34px var(--ui); color: var(--paper); -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; }
+#vote .vhead b { color: var(--b); }
+#vote .vhead .phone { -webkit-text-stroke: 0; }
+#vote .timer { position: absolute; right: 52px; top: 40px; display: flex; align-items: center; gap: 14px; font: 800 52px var(--title); color: var(--paper); -webkit-text-stroke: 9px var(--ink); paint-order: stroke fill; }
+#vote .timer svg { width: 100px; height: 100px; }
+#vote .vcard { position: absolute; border-radius: 30px; transition: box-shadow .25s, background .25s; }
+#vote .vcard.spin { box-shadow: 0 0 0 10px var(--b), 0 0 60px 20px rgba(242,193,78,.6); }
+#vote .vcard.win { box-shadow: 0 0 0 12px var(--b), 0 0 80px 26px rgba(242,193,78,.65); animation: winpulse 1s ease-in-out infinite; }
+#vote .vcard.lose { background: rgba(10, 8, 14, .62); }
+@keyframes winpulse { 50% { box-shadow: 0 0 0 16px var(--b), 0 0 110px 40px rgba(242,193,78,.8); } }
+#vote .vbar { position: absolute; height: 48px; border: 5px solid var(--ink); border-radius: 16px; background: var(--paper); box-shadow: 5px 5px 0 var(--ink); overflow: hidden; }
+#vote .vbar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; transition: width .5s cubic-bezier(.3,1.4,.5,1); }
+#vote .vbar span { position: relative; display: block; text-align: center; font: 800 28px/38px var(--ui); color: var(--ink); }
+/* the result covers the film's own question line, so the discussion prompt at the bottom stays readable */
+#vote .banner { position: absolute; left: 50%; top: 104px; transform: translate(-50%, -30px) rotate(-2deg) scale(.7); opacity: 0; transition: all .45s cubic-bezier(.3,1.6,.5,1);
+  font: 800 80px/1 var(--title); color: var(--ink); background: var(--b); border: 7px solid var(--ink); border-radius: 24px; box-shadow: 9px 9px 0 var(--ink); padding: 14px 40px 8px; white-space: nowrap; }
+#vote .banner.on { opacity: 1; transform: translate(-50%, 0) rotate(-2deg) scale(1); }
+#vote .banner em { font-style: normal; display: inline-grid; place-items: center; min-width: 92px; height: 92px; color: var(--paper); -webkit-text-stroke: 8px var(--ink); paint-order: stroke fill; background: var(--win, var(--paper)) !important; margin-left: 10px; padding: 0 12px; border-radius: 40px; border: 6px solid var(--ink); background: var(--paper); vertical-align: middle; transform: translateY(-4px); }
+
+/* ---------------- ending card ---------------- */
+#endcard {
+  position: absolute; left: 50%; top: 50%; width: 1180px; transform: translate(-50%, -40%) rotate(-1deg) scale(.9); opacity: 0; transition: all .8s cubic-bezier(.3,1.4,.5,1);
+  background: var(--paper); color: var(--ink); border: 8px solid var(--ink); border-radius: 34px; box-shadow: 14px 14px 0 var(--ink); padding: 34px 54px 40px; text-align: center; pointer-events: none;
+}
+#endcard.on { opacity: 1; transform: translate(-50%, -50%) rotate(-1deg) scale(1); }
+#endcard .kicker { font: 800 34px var(--title); color: var(--a); letter-spacing: .08em; }
+#endcard .etitle { font: 800 72px/1.05 var(--title); margin: 4px 0 18px; }
+#endcard .path { display: flex; justify-content: center; align-items: center; gap: 14px; font: 800 30px var(--ui); }
+#endcard .path span { background: var(--b); border: 4px solid var(--ink); border-radius: 14px; padding: 2px 16px; box-shadow: 4px 4px 0 var(--ink); }
+#endcard .path i { font-style: normal; color: var(--wine); }
+#endcard ul { list-style: none; padding: 0; margin: 24px 0 0; font: 600 28px/1.6 var(--ui); }
+#endcard ul em { font-style: normal; font-weight: 800; color: var(--a); }
+#endcard ul span { color: #6a5a6a; font-size: 24px; }
+#endcard .thanks { margin-top: 20px; font: 800 40px var(--title); color: var(--c); }
+
+/* ---------------- reactions ---------------- */
+#fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.emoji { position: absolute; font-size: 74px; transform: translate(-50%, -50%); animation: floatup 2.5s cubic-bezier(.2,.8,.4,1) forwards; filter: drop-shadow(0 4px 0 rgba(36,23,38,.6)); }
+.emoji.small { font-size: 54px; }
+@keyframes floatup {
+  0% { opacity: 0; transform: translate(-50%, -20%) scale(.4); }
+  12% { opacity: 1; transform: translate(-50%, -60%) scale(1.15); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), -360%) scale(.9); }
+}
+
+/* ---------------- start gate + status ---------------- */
+#gate { position: absolute; inset: 0; display: none; place-items: center; background: radial-gradient(ellipse at center, #2a2433 0%, #0b0910 75%); cursor: default; z-index: 10; }
+#gate.on { display: grid; }
+.gatebox { width: 900px; text-align: center; color: var(--paper); }
+.gatebox .kicker { font: 700 30px var(--ui); color: var(--b); }
+.gatebox h1 { font: 800 220px/0.95 var(--title); margin: 0; color: var(--paper); -webkit-text-stroke: 22px var(--ink); paint-order: stroke fill; text-shadow: 12px 12px 0 var(--ink); }
+.gatebox p { font: 600 30px/1.5 var(--ui); opacity: .9; }
+.gatebox .btn { font-size: 44px; padding: 18px 46px; border-width: 6px; border-radius: 22px; box-shadow: 8px 8px 0 var(--ink); }
+.gatebox .folder { display: block; margin-top: 38px; font: 600 24px var(--ui); opacity: .8; cursor: pointer; }
+.gatebox .link { color: var(--b); text-decoration: underline; }
+.gatebox .hint { font: 700 24px var(--ui); color: var(--b); margin-top: 10px; min-height: 30px; }
+.gatebox code { background: rgba(255,255,255,.1); padding: 2px 8px; border-radius: 6px; }
+#status { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); background: var(--a); color: var(--paper); border: 4px solid var(--ink); border-radius: 14px; padding: 6px 18px; font: 800 24px var(--ui); display: none; z-index: 11; }
+#status.on { display: block; }

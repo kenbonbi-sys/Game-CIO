@@ -1,0 +1,290 @@
+// Phone: join with a name, dress the character (the film's toon cast), pick a seat, react, and vote at each choice.
+import { connect, post, serverNow, fontsReady, esc } from "../common/net";
+import { drawAvatar, type Look } from "../common/avatar";
+import {
+  cleanLook, randomLook, SKIN_TONES, HAIR_STYLES, HAIR_COLORS, TOPS, TOP_COLORS, BOTTOMS, BOTTOM_COLORS, SHOE_COLORS,
+  BUILDS, ACCESSORIES, FACES, HEAD_SHAPES,
+} from "../../shared/looks.js";
+import { SEGMENTS, CHOICES, ROWS, COLS, seatLabel, REACTIONS } from "../../shared/show.js";
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const STORE = "f38cinema.v1";
+type Saved = { id?: string; token?: string; name?: string; look?: Look; seat?: number | null };
+const saved: Saved = (() => { try { return JSON.parse(localStorage.getItem(STORE) || "{}"); } catch { return {}; } })();
+const save = () => localStorage.setItem(STORE, JSON.stringify(saved));
+
+let S: any = null; // public show state
+let roster: any[] = [];
+let me: any = null;
+let look: Look = saved.look ? cleanLook(saved.look) : randomLook();
+let view = "";
+let stream: { close(): void } | null = null;
+
+function show(v: string) {
+  view = v;
+  document.querySelectorAll(".view").forEach((e) => e.classList.toggle("on", e.id === `v-${v}`));
+  if (v === "wardrobe") { drawMirror(); buildTab(); }
+  if (v === "seats") renderSeats();
+  if (v === "main") renderMain();
+  scrollTo(0, 0);
+}
+
+// ---------------------------------------------------------------- join / reconnect
+$("name").setAttribute("value", saved.name ?? "");
+$<HTMLFormElement>("joinform").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const name = $<HTMLInputElement>("name").value.trim();
+  if (!name) return;
+  const btn = (e.target as HTMLFormElement).querySelector("button")!;
+  btn.disabled = true;
+  const r = await post("/api/join", { name, look });
+  btn.disabled = false;
+  if (r.error) { $("joinerr").textContent = r.error; return; }
+  Object.assign(saved, { id: r.id, token: r.token, name, look, seat: null }); save();
+  startStream();
+  show("wardrobe");
+});
+
+/** the server forgot us (it restarted / slept): join again with the same name, clothes and seat */
+async function rejoin() {
+  if (!saved.name) { saved.id = saved.token = undefined; save(); show("join"); return; }
+  const r = await post("/api/join", { name: saved.name, look, seat: saved.seat ?? undefined });
+  if (r.error) { show("join"); return; }
+  saved.id = r.id; saved.token = r.token; save();
+  startStream();
+}
+
+function startStream() {
+  stream?.close();
+  stream = connect({ role: "phone", id: saved.id!, token: saved.token! }, {
+    state: (s) => {
+      const voteOpened = s.phase === "vote" && (!S || S.phase !== "vote" || S.vote?.id !== s.vote?.id);
+      S = s;
+      if (voteOpened) navigator.vibrate?.([90, 60, 90]);
+      if (view === "main") renderMain();
+    },
+    roster: (r) => { roster = r; if (view === "seats") renderSeats(); if (view === "main") renderHeader(); },
+    me: (m) => {
+      const first = !me;
+      me = m;
+      saved.seat = m.seat; saved.name = m.name; save();
+      if (first && view !== "wardrobe" && view !== "seats") show(m.seat == null ? "wardrobe" : "main");
+      if (view === "seats") renderSeats();
+      if (view === "main") renderMain();
+    },
+    kicked: () => { stream?.close(); saved.id = saved.token = undefined; save(); show("gone"); },
+    __denied: () => { stream?.close(); rejoin(); },
+  }, (up) => $("net").classList.toggle("on", !up));
+}
+$("rejoin").addEventListener("click", () => rejoin());
+
+// ---------------------------------------------------------------- wardrobe
+type Field = keyof Look;
+const TABS: { id: string; label: string; build: () => string }[] = [
+  { id: "hair", label: "Tóc", build: () => chips("Kiểu tóc", "hair", HAIR_STYLES) + swatches(look.hair === "cap" ? "Màu mũ" : "Màu tóc", "hairColor", HAIR_COLORS) },
+  { id: "top", label: "Áo", build: () => chips("Kiểu áo", "top", TOPS) + swatches("Màu áo", "topColor", TOP_COLORS) },
+  { id: "bottom", label: "Quần · Váy", build: () => chips("Kiểu", "bottom", BOTTOMS) + swatches("Màu", "bottomColor", BOTTOM_COLORS) + swatches("Giày", "shoes", SHOE_COLORS) },
+  { id: "acc", label: "Phụ kiện", build: () => chips("Đeo thêm", "acc", ACCESSORIES) + chips("Kính", "glasses", [{ id: false, label: "Không" }, { id: true, label: "Có kính" }]) },
+  { id: "face", label: "Mặt · Dáng", build: () => chips("Biểu cảm", "face", FACES) + chips("Khuôn mặt", "head", Array.from({ length: HEAD_SHAPES }, (_, i) => ({ id: i + 1, label: String(i + 1) }))) + chips("Dáng người", "build", BUILDS) },
+  { id: "skin", label: "Màu da", build: () => swatches("Màu da", "skin", SKIN_TONES.map((_, i) => i), SKIN_TONES) },
+];
+let tab = "hair";
+function chips(title: string, field: Field, list: { id: any; label: string }[]) {
+  return `<div><h3>${title}</h3><div class="chips">${list.map((o) => `<button type="button" class="chip${look[field] === o.id ? " on" : ""}" data-f="${field}" data-v='${JSON.stringify(o.id)}'>${esc(o.label)}</button>`).join("")}</div></div>`;
+}
+function swatches(title: string, field: Field, values: any[], colors: string[] = values) {
+  return `<div><h3>${title}</h3><div class="chips">${values.map((v, i) => `<button type="button" aria-label="${title} ${i + 1}" class="sw${look[field] === v ? " on" : ""}" style="background:${colors[i]}" data-f="${field}" data-v='${JSON.stringify(v)}'></button>`).join("")}</div></div>`;
+}
+function buildTab() {
+  $("tabs").innerHTML = TABS.map((t) => `<button type="button" class="${t.id === tab ? "on" : ""}" data-tab="${t.id}">${t.label}</button>`).join("");
+  $("opts").innerHTML = TABS.find((t) => t.id === tab)!.build();
+}
+$("tabs").addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>("[data-tab]");
+  if (b) { tab = b.dataset.tab!; buildTab(); }
+});
+$("opts").addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>("[data-f]");
+  if (!b) return;
+  setLook({ ...look, [b.dataset.f!]: JSON.parse(b.dataset.v!) });
+});
+$("dice").addEventListener("click", () => setLook(randomLook()));
+$("wdone").addEventListener("click", () => show("seats"));
+
+let lookTimer = 0;
+function setLook(l: Partial<Look>) {
+  look = cleanLook(l);
+  saved.look = look; save();
+  drawMirror(); buildTab();
+  clearTimeout(lookTimer);
+  lookTimer = window.setTimeout(() => { if (saved.id) post("/api/me/look", { id: saved.id, token: saved.token, look }); }, 250);
+}
+let blinkT = 0;
+function drawMirror(blink = 0) { drawAvatar($<HTMLCanvasElement>("me"), look, { blink }, "full"); }
+setInterval(() => { if (view !== "wardrobe") return; drawMirror(1); clearTimeout(blinkT); blinkT = window.setTimeout(() => drawMirror(0), 130); }, 3400);
+
+// ---------------------------------------------------------------- seats
+const bustCache = new Map<string, HTMLCanvasElement>();
+function bust(l: Look) {
+  const k = JSON.stringify(l);
+  let c = bustCache.get(k);
+  if (!c) { c = document.createElement("canvas"); c.width = 120; c.height = 130; drawAvatar(c, l, {}, "bust"); bustCache.set(k, c); }
+  return c;
+}
+let pendingSeat = false;
+function renderSeats() {
+  const map = $("seatmap");
+  const bySeat = new Map(roster.filter((p) => p.seat != null).map((p) => [p.seat, p]));
+  const mySeat = me?.seat ?? null;
+  map.innerHTML = "";
+  ROWS.forEach((row, r) => {
+    const l = document.createElement("div"); l.className = "rl"; l.textContent = row; map.appendChild(l);
+    for (let c = 0; c < COLS; c++) {
+      const id = r * COLS + c, p = bySeat.get(id);
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "seat" + (p ? " taken" : "") + (id === mySeat ? " mine" : "");
+      b.dataset.seat = String(id);
+      b.setAttribute("aria-label", p ? `Ghế ${seatLabel(id)}: ${p.name}` : `Ghế trống ${seatLabel(id)}`);
+      if (p) {
+        const cv = document.createElement("canvas"); cv.width = 120; cv.height = 130;
+        cv.getContext("2d")!.drawImage(bust(p.look), 0, 0);
+        b.appendChild(cv);
+        const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = id === mySeat ? "Bạn" : p.name; b.appendChild(nm);
+      } else {
+        const no = document.createElement("span"); no.className = "no"; no.textContent = seatLabel(id); b.appendChild(no);
+      }
+      map.appendChild(b);
+    }
+  });
+  $<HTMLButtonElement>("sdone").disabled = mySeat == null;
+  $("seathint").textContent = mySeat == null ? "Chạm vào một ghế trống." : `Bạn đang ngồi ghế ${seatLabel(mySeat)}. Chạm ghế khác để đổi.`;
+}
+$("seatmap").addEventListener("click", async (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>(".seat");
+  if (!b || b.classList.contains("taken") || pendingSeat) return;
+  pendingSeat = true;
+  const r = await post("/api/me/seat", { id: saved.id, token: saved.token, seat: Number(b.dataset.seat) });
+  pendingSeat = false;
+  if (r.error) $("seathint").textContent = r.error;
+  else navigator.vibrate?.(30);
+});
+$("sback").addEventListener("click", () => show("wardrobe"));
+$("sdone").addEventListener("click", () => show("main"));
+
+// ---------------------------------------------------------------- in the seat
+$("medit").addEventListener("click", () => show("wardrobe"));
+function renderHeader() {
+  if (!me) return;
+  $("mname").textContent = me.name;
+  $("mseat").textContent = me.seat != null ? `Ghế ${seatLabel(me.seat)}` : "Chưa có ghế";
+  const c = $<HTMLCanvasElement>("mini");
+  c.getContext("2d")!.clearRect(0, 0, 120, 120);
+  c.getContext("2d")!.drawImage(bust(look), 0, -6);
+}
+$("reacts").innerHTML = REACTIONS.map((r) => `<button type="button" data-e="${r.emoji}">${r.emoji}</button>`).join("");
+$("reacts").addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>("[data-e]");
+  if (!b || !saved.id) return;
+  post("/api/me/react", { id: saved.id, token: saved.token, emoji: b.dataset.e });
+  b.animate([{ transform: "scale(1.25) rotate(-8deg)" }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(.3,1.6,.5,1)" });
+});
+
+const PHASE_TEXT: Record<string, [string, string]> = {
+  lobby: ["Bạn đã vào chỗ 🎬", "Chờ MC mở màn nhé. Thả cảm xúc bên dưới, cả rạp sẽ thấy trên màn hình lớn!"],
+  curtain: ["Màn đang mở!", "Nhìn lên màn hình lớn nào."],
+  mc: ["MC đang phổ biến luật chơi", "Nhìn lên sân khấu 👀"],
+  mcExit: ["Đèn tắt… phim sắp chiếu!", "Giữ điện thoại bên mình, lát nữa cần bạn chọn."],
+  film: ["Đang chiếu", ""],
+};
+
+let voteBuilt = "";
+function renderMain() {
+  if (!me || !S) return;
+  renderHeader();
+  const card = $("stagecard"), vb = $("votebox");
+  const ph = S.phase;
+  const reactOk = !(["film", "vote", "result"].includes(ph) && !S.settings.reactInFilm);
+  $("reacts").classList.toggle("off", !reactOk);
+  if (ph === "vote" && S.vote) {
+    card.style.display = "none";
+    buildVote();
+    return;
+  }
+  voteBuilt = ""; vb.innerHTML = "";
+  card.style.display = "";
+  if (ph === "result" && S.result) {
+    const c = (CHOICES as any)[S.result.choice], r = S.result;
+    const mine = me.ballots?.[r.choice];
+    const total = Object.values(r.tally as Record<string, number>).reduce((a, b) => a + b, 0) || 1;
+    card.innerHTML = `<h2>${r.forced ? "MC chốt" : r.tie ? "Hoà phiếu! Số phận chọn" : "Cả rạp chọn"}</h2>
+      <div class="big">${optBadge(c, r.winner)}</div>
+      <p>${esc(c.options.find((o: any) => o.key === r.winner)?.text ?? "")}</p>
+      ${c.options.map((o: any) => `<div class="tbar"><span class="k" style="background:${o.color}">${o.key}</span><span class="track"><i style="width:${(r.tally[o.key] / total) * 100}%;background:${o.color}"></i></span><span class="n">${r.tally[o.key]}</span></div>`).join("")}
+      <p>${mine ? (mine === r.winner ? `Bạn chọn <b>${mine}</b> · cùng số đông 🎯` : `Bạn chọn <b>${mine}</b> · lần này bạn thuộc phe thiểu số`) : "Bạn chưa kịp chọn lần này."}</p>`;
+    return;
+  }
+  if (ph === "end") {
+    const seg = (SEGMENTS as any)[S.ending];
+    const lines = S.history.map((h: any) => {
+      const c = (CHOICES as any)[h.choice], mine = me.ballots?.[h.choice];
+      return `<p><b>${esc(c.question)}</b><br>Cả rạp: <b>${h.winner}</b> · Bạn: <b>${mine ?? "—"}</b>${mine && mine === h.winner ? " 🎯" : ""}</p>`;
+    }).join("");
+    card.innerHTML = `<h2>Kết thúc</h2><p><b>${esc(seg?.label ?? "")}</b></p>
+      <div class="pathchips">${S.path.map((k: string) => `<span>${esc((SEGMENTS as any)[k].short)}</span>`).join("›")}</div>${lines}
+      <p>Cảm ơn bạn đã cùng xem! ❤️</p>`;
+    return;
+  }
+  const [h, p] = PHASE_TEXT[ph] ?? ["", ""];
+  let body = `<h2>${h}</h2><p>${p}</p>`;
+  if (ph === "film") body = `<h2>Đang chiếu</h2><p><b>${esc((SEGMENTS as any)[S.seg]?.label ?? "")}</b></p><p>Tới lúc chọn, điện thoại sẽ rung. Cứ xem phim đã!</p>`;
+  if (ph === "mc" && S.mc[S.mcLine]) body += `<div class="mcline"><b>MC</b>${esc(S.mc[S.mcLine].text)}</div>`;
+  if (ph === "lobby") body += `<div class="row"><button class="btn alt small" type="button" data-go="seats">Đổi ghế</button><button class="btn alt small" type="button" data-go="wardrobe">Đổi đồ</button></div>`;
+  card.innerHTML = body;
+}
+$("stagecard").addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>("[data-go]");
+  if (b) show(b.dataset.go!);
+});
+const optBadge = (c: any, key: string) => {
+  const o = c.options.find((x: any) => x.key === key);
+  return `<span class="opt-badge" style="display:inline-grid;place-items:center;min-width:76px;height:76px;padding:0 12px;border-radius:40px;border:5px solid var(--ink);background:${o?.color};color:var(--paper);-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;font-family:var(--title)">${key}</span>`;
+};
+
+function buildVote() {
+  const v = S.vote, c = (CHOICES as any)[v.id], vb = $("votebox");
+  const mine = me.ballots?.[v.id];
+  const tag = `${v.id}|${mine ?? ""}|${v.closed}`;
+  if (voteBuilt !== tag) {
+    voteBuilt = tag;
+    vb.innerHTML = `<div class="vq">${esc(c.question)}</div>
+      <div class="vtime"><span class="track"><i id="vt"></i></span><b id="vs"></b></div>
+      ${c.options.map((o: any) => `<button type="button" class="opt${mine === o.key ? " on" : mine ? " dim" : ""}" data-k="${o.key}"><span class="k" style="background:${o.color}">${o.key}</span><span class="t">${esc(o.text)}</span></button>`).join("")}
+      <p class="vnote">${mine ? `Đã chọn <b>${mine}</b>. Đổi ý thì chạm lựa chọn khác trước khi hết giờ.` : "Chạm để chọn. Mỗi người một phiếu."}</p>`;
+  }
+  tickVote();
+}
+function tickVote() {
+  if (!S || S.phase !== "vote" || !S.vote || !$("vt")) return;
+  const left = Math.max(0, (S.vote.endsAt - serverNow()) / 1000);
+  $("vt").style.width = `${(left / Math.max(1, S.vote.secs)) * 100}%`;
+  $("vs").textContent = left > 0 ? `${Math.ceil(left)}s` : "0s";
+}
+setInterval(tickVote, 250);
+$("votebox").addEventListener("click", async (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>(".opt");
+  if (!b || !S?.vote) return;
+  const key = b.dataset.k!;
+  me.ballots = { ...(me.ballots ?? {}), [S.vote.id]: key }; // optimistic
+  buildVote();
+  navigator.vibrate?.(25);
+  const r = await post("/api/me/vote", { id: saved.id, token: saved.token, key });
+  if (r.error) { $("votebox").querySelector(".vnote")!.textContent = r.error; }
+});
+
+// ---------------------------------------------------------------- boot
+(async () => {
+  await fontsReady();
+  if (saved.id && saved.token) { startStream(); show(saved.seat != null ? "main" : "wardrobe"); }
+  else show("join");
+})();

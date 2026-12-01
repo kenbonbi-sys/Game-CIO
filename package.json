@@ -1,0 +1,26 @@
+{
+  "name": "f38-cinema",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Rạp chiếu \"38%\": sảnh chờ, chọn đồ, chọn ghế, MC phổ biến luật, chiếu phim tương tác và bình chọn bằng điện thoại.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "start": "node server.js",
+    "dev": "node scripts/build.mjs && node server.js",
+    "test": "node --test tests/*.test.js",
+    "crowd": "node scripts/fake-crowd.mjs",
+    "mc-voice": "node --env-file=.env scripts/make-mc-voice.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10",
+    "postprocessing": "6.37.8",
+    "qrcode-generator": "1.4.4",
+    "three": "0.180.0",
+    "@types/three": "0.180.0"
+  }
+}

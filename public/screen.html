@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>38% · Máy chiếu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/theme.css">
+<link rel="stylesheet" href="/css/screen.css">
+</head>
+<body data-phase="lobby">
+<div id="stage">
+  <canvas id="gl"></canvas>
+  <video id="film" playsinline preload="auto"></video>
+  <div id="tags"></div>
+
+  <section id="lobby" class="on">
+    <div class="panel">
+      <div class="kicker">CIO Team Day · Phim tình huống tương tác</div>
+      <div class="title">38%</div>
+      <div class="qrbox"><canvas id="qr" width="840" height="840"></canvas></div>
+      <div class="scan">Quét mã để vào rạp</div>
+      <div class="url" id="joinurl"></div>
+      <ol class="steps"><li><b>1</b>Quét mã</li><li><b>2</b>Chọn đồ</li><li><b>3</b>Chọn ghế</li></ol>
+    </div>
+    <div class="seatsign">
+      <div class="label">Đã vào chỗ</div>
+      <div class="count" id="count">0/25</div>
+      <div class="dots" id="dots"></div>
+    </div>
+    <div class="dressing" id="dressing"></div>
+  </section>
+
+  <div id="sub"></div>
+  <section id="vote"></section>
+  <section id="endcard"></section>
+  <div id="fx"></div>
+
+  <section id="gate" class="on">
+    <div class="gatebox">
+      <div class="kicker">Máy chiếu</div>
+      <h1>38%</h1>
+      <p>Một cú bấm để trình duyệt cho phép phát âm thanh, rồi trang tự vào toàn màn hình.</p>
+      <button id="go" class="btn">▶ Bật máy chiếu</button>
+      <label class="folder">Có sẵn 6 file phim trên máy này? <span class="link">Chọn thư mục phim</span> (nhanh hơn tải qua mạng)
+        <input id="folder" type="file" webkitdirectory multiple hidden></label>
+      <div id="folderinfo" class="hint"></div>
+    </div>
+  </section>
+  <div id="status">Mất kết nối máy chủ · đang nối lại…</div>
+</div>
+<script type="module" src="/dist/screen.js"></script>
+</body>
+</html>

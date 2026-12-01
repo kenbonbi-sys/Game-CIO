@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>38% · Bảng điều khiển</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/theme.css">
+<link rel="stylesheet" href="/css/host.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">38%</span><span>Bảng điều khiển</span></div>
+  <div class="pills" id="pills"></div>
+  <div class="links"><a class="btn alt small" id="openscreen" target="_blank" rel="noopener">↗ Mở máy chiếu</a></div>
+</header>
+
+<main class="grid">
+  <section class="col">
+    <div class="card panel">
+      <ol class="steps" id="steps"></ol>
+      <div class="now" id="now"></div>
+      <button class="btn big" id="next" type="button"></button>
+      <div class="ctrl" id="ctrl"></div>
+    </div>
+
+    <div class="card panel">
+      <div class="ph"><h2>Máy chiếu đang hiện</h2><label class="tog"><input type="checkbox" id="pv"> Xem trước</label></div>
+      <div class="preview" id="preview"><div class="pvoff">Bật “Xem trước” để thấy đúng hình máy chiếu (tốn thêm GPU của máy này).</div></div>
+    </div>
+
+    <div class="card panel">
+      <h2>Nhảy tới</h2>
+      <div class="row wrap" id="jumps"></div>
+    </div>
+
+    <div class="card panel">
+      <h2>Cài đặt</h2>
+      <div class="settings" id="settings"></div>
+    </div>
+  </section>
+
+  <section class="col">
+    <div class="card panel">
+      <div class="ph"><h2>Khán phòng</h2><span class="sub" id="seatcount"></span></div>
+      <div class="hseatmap"><div class="scr">SÂN KHẤU · MÀN HÌNH</div><div class="map" id="map"></div></div>
+      <div class="who" id="who"></div>
+      <h3>Chưa có ghế</h3>
+      <div class="loose" id="loose"></div>
+    </div>
+
+    <div class="card panel">
+      <div class="ph"><h2>Lời MC</h2><span class="sub" id="voiceinfo"></span></div>
+      <ol class="script" id="script"></ol>
+      <div class="row"><button class="btn alt small" id="addline" type="button">+ Thêm câu cuối</button><button class="btn alt small" id="resetlines" type="button">Khôi phục kịch bản gốc</button></div>
+    </div>
+
+    <div class="card panel">
+      <h2>Nhật ký</h2>
+      <ol class="log" id="log"></ol>
+    </div>
+
+    <div class="card panel danger">
+      <h2>Làm lại</h2>
+      <div class="row wrap">
+        <button class="btn alt small" data-act="resetShow" data-confirm="Đưa buổi chiếu về sảnh chờ? Người chơi và ghế giữ nguyên, phiếu bầu xoá." type="button">⟲ Về sảnh chờ</button>
+        <button class="btn alt small" data-act="reload" type="button">↻ Tải lại máy chiếu</button>
+        <button class="btn red small" data-act="resetAll" data-confirm="Xoá HẾT người chơi và ghế, về sảnh chờ? Không hoàn tác được." type="button">✕ Xoá hết người chơi</button>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="gate" class="gate hidden"><div class="card"><h2>Nhập mã điều khiển</h2><p>Mã in ra khi chạy server (biến <code>HOST_KEY</code>).</p><form id="keyform"><input id="keyin" autocomplete="off"><button class="btn" type="submit">Vào</button></form></div></div>
+<div id="toast" class="toast"></div>
+<script type="module" src="/dist/host.js"></script>
+</body>
+</html>
