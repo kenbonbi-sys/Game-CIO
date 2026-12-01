@@ -24,6 +24,7 @@ export const ROW_Z = (r: number) => -3.0 + r * 1.25;
 export const ROW_Y = (r: number) => r * 0.34;
 export const SEAT_X = (c: number) => (c - (COLS - 1) / 2) * 1.0;
 const SIT_BASE = 0.33; // card base above the tier floor for a seated person (hips on the cushion)
+const SEAT_FRONT = -0.3; // ... and how far in front of the row line it stands
 
 export type V3 = [number, number, number];
 export type CamPose = { pos: V3; look: V3; fov: number };
@@ -50,7 +51,9 @@ const tierLive = (d: number): [number, number, number] => (d < 3 ? [900, 1500, 1
 /** where a seated person's card stands */
 export const seatPos = (seat: number): V3 => {
   const r = Math.floor(seat / COLS), c = seat % COLS;
-  return [SEAT_X(c), ROW_Y(r) + SIT_BASE, ROW_Z(r)];
+  // the card stands at the FRONT edge of the cushion (which spans z -0.27..+0.23): any further back and the cushion's
+  // front half hides the hips and legs from the stage side
+  return [SEAT_X(c), ROW_Y(r) + SIT_BASE, ROW_Z(r) + SEAT_FRONT];
 };
 /** people still choosing clothes stand in the right-hand aisle near the front */
 export const standPos = (i: number): V3 => [3.45 + (i % 2) * 0.85, 0, -6.4 + Math.floor(i / 2) * 0.95];
