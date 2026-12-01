@@ -1,6 +1,10 @@
 // What a phone may choose for its character, and how the server cleans what it receives.
 // The look is a small JSON object of choices; client/common/avatar.ts turns it into the film's toon Outfit.
 
+export const GENDERS = [
+  { id: "male", label: "Nam" },
+  { id: "female", label: "Nữ" },
+];
 export const SKIN_TONES = ["#ffe2c2", "#f5c9a0", "#ecd0b6", "#e8bf98", "#c99067", "#9a6644"];
 export const HAIR_STYLES = [
   { id: "hair", label: "Ngắn" },
@@ -51,6 +55,7 @@ export function cleanLook(raw) {
   const skin = Number.isInteger(l.skin) && l.skin >= 0 && l.skin < SKIN_TONES.length ? l.skin : 0;
   const head = Number.isInteger(l.head) && l.head >= 1 && l.head <= HEAD_SHAPES ? l.head : 1;
   return {
+    gender: pick(ids(GENDERS), l.gender, l.hair === "long" || l.hair === "bun" || l.bottom === "skirt" ? "female" : "male"),
     skin,
     head,
     hair: pick(ids(HAIR_STYLES), l.hair, "hair"),
@@ -67,22 +72,31 @@ export function cleanLook(raw) {
   };
 }
 
+/** Picking a gender re-dresses the character with that gender's usual defaults (everything stays changeable). */
+export function genderDefaults(look, gender) {
+  const l = cleanLook(look);
+  if (gender === "female") return cleanLook({ ...l, gender, hair: l.hair === "hair" || l.hair === "cap" ? "long" : l.hair, build: l.build === "stout" ? "slim" : l.build, acc: l.acc === "tie" ? "none" : l.acc });
+  return cleanLook({ ...l, gender, hair: l.hair === "long" || l.hair === "bun" ? "hair" : l.hair, bottom: "pants", build: l.build === "slim" ? "adult" : l.build });
+}
+
 /** A random but tasteful starting look, so nobody walks in as the same default character. */
-export function randomLook(rand = Math.random) {
+export function randomLook(rand = Math.random, gender) {
   const any = (list) => list[Math.floor(rand() * list.length)];
-  const hair = any(["hair", "hair", "long", "long", "bun", "cap"]);
+  const g = gender ?? (rand() < 0.5 ? "female" : "male");
+  const female = g === "female";
   return cleanLook({
+    gender: g,
     skin: Math.floor(rand() * 4),
     head: 1 + Math.floor(rand() * HEAD_SHAPES),
-    hair,
+    hair: female ? any(["long", "long", "bun", "hair"]) : any(["hair", "hair", "hair", "cap"]),
     hairColor: any(HAIR_COLORS.slice(0, 5)),
     top: any(ids(TOPS)),
     topColor: any(TOP_COLORS),
-    bottom: hair === "long" || hair === "bun" ? any(["pants", "skirt"]) : "pants",
+    bottom: female ? any(["pants", "skirt"]) : "pants",
     bottomColor: any(BOTTOM_COLORS.slice(0, 7)),
     shoes: any(SHOE_COLORS.slice(0, 3)),
-    build: any(["slim", "adult", "adult", "stout"]),
-    acc: any(["none", "none", "lanyard", "tie"]),
+    build: female ? any(["slim", "slim", "adult"]) : any(["adult", "adult", "stout", "slim"]),
+    acc: female ? any(["none", "none", "lanyard"]) : any(["none", "none", "lanyard", "tie"]),
     glasses: rand() < 0.3,
     face: any(["smile", "grin", "calm", "neutral"]),
   });

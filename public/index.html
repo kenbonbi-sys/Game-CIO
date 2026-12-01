@@ -15,31 +15,54 @@
 <div class="valance" aria-hidden="true"></div>
 <main id="app">
 
-  <!-- 1. join -->
-  <section id="v-join" class="view">
-    <div class="hero">
-      <div class="kicker">CIO Team Day · Phim tình huống tương tác</div>
-      <h1 class="logo">38%</h1>
-      <p class="lede">Chào mừng tới rạp! Chọn đồ, chọn ghế, rồi cùng quyết định câu chuyện đi về đâu.</p>
+  <!-- 1. wardrobe: the first thing a scan opens -->
+  <section id="v-wardrobe" class="view">
+    <header class="bar"><div class="h">Phòng thay đồ</div><button class="btn alt small" id="dice" type="button">🎲 Ngẫu nhiên</button></header>
+    <p class="welcome" id="welcome">Chào mừng tới rạp <b>38%</b>! Chuẩn bị nhân vật của bạn trước khi lấy vé nhé.</p>
+    <div class="seg" id="gender" role="radiogroup" aria-label="Giới tính"></div>
+    <div class="mirror"><canvas id="me" width="600" height="840"></canvas><div class="spot"></div></div>
+    <nav class="tabs" id="tabs"></nav>
+    <div class="opts card" id="opts"></div>
+    <div class="foot"><button class="btn" id="wdone" type="button">Xong · lấy vé →</button></div>
+  </section>
+
+  <!-- 2. ticket: the name is printed on it as it is typed -->
+  <section id="v-ticket" class="view">
+    <header class="bar"><button class="btn alt small" id="tback" type="button">← Đổi đồ</button><div class="h">Lấy vé</div></header>
+    <div class="ticket" id="ticket">
+      <div class="t-main">
+        <div class="t-kicker">VÉ XEM PHIM · CIO TEAM DAY</div>
+        <div class="t-title">38%</div>
+        <div class="t-sub">Phim tình huống tương tác</div>
+        <div class="t-row">
+          <canvas id="tface" width="150" height="160"></canvas>
+          <dl>
+            <dt>Khán giả</dt><dd id="tname" class="empty">Tên của bạn</dd>
+            <dt>Phòng</dt><dd>01</dd>
+            <dt>Ghế</dt><dd>Chọn khi vào rạp</dd>
+          </dl>
+        </div>
+        <div class="t-dots"><i style="background:var(--a)"></i><i style="background:var(--b)"></i><i style="background:var(--c)"></i></div>
+      </div>
+      <div class="t-perf" aria-hidden="true"></div>
+      <div class="t-stub"><div class="t-code" aria-hidden="true"></div><div class="t-no" id="tno">Nº ——</div></div>
     </div>
     <form id="joinform" class="card form">
-      <label for="name">Tên hiển thị trong rạp</label>
+      <label for="name">Tên in trên vé</label>
       <input id="name" maxlength="18" autocomplete="nickname" placeholder="VD: Minh Anh" required>
-      <button class="btn" type="submit">Vào rạp →</button>
+      <button class="btn" type="submit">In vé · vào rạp →</button>
       <div class="err" id="joinerr"></div>
     </form>
   </section>
 
-  <!-- 2. wardrobe -->
-  <section id="v-wardrobe" class="view">
-    <header class="bar"><div class="h">Phòng thay đồ</div><button class="btn alt small" id="dice" type="button">🎲 Ngẫu nhiên</button></header>
-    <div class="mirror"><canvas id="me" width="600" height="840"></canvas><div class="spot"></div></div>
-    <nav class="tabs" id="tabs"></nav>
-    <div class="opts card" id="opts"></div>
-    <div class="foot"><button class="btn" id="wdone" type="button">Xong · chọn ghế →</button></div>
+  <!-- 3. the ticket check at the door -->
+  <section id="v-gate" class="view">
+    <div class="gatebox"><canvas id="gatecv" width="720" height="860"></canvas></div>
+    <p class="gatecap" id="gatecap"></p>
+    <div class="foot"><button class="btn alt" id="gateskip" type="button">Bỏ qua →</button></div>
   </section>
 
-  <!-- 3. seats -->
+  <!-- 4. seats -->
   <section id="v-seats" class="view">
     <header class="bar"><button class="btn alt small" id="sback" type="button">← Đổi đồ</button><div class="h">Chọn ghế</div></header>
     <div class="screenbar">MÀN HÌNH</div>

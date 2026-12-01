@@ -1,8 +1,10 @@
-// Phone: join with a name, dress the character (the film's toon cast), pick a seat, react, and vote at each choice.
+// Phone: dress the character first (the film's toon cast), print the name on a ticket, get it checked at the door,
+// pick a seat, react, and vote at each choice.
 import { connect, post, serverNow, fontsReady, esc } from "../common/net";
 import { drawAvatar, type Look } from "../common/avatar";
+import { playGate, gateCaption } from "./cutscene";
 import {
-  cleanLook, randomLook, SKIN_TONES, HAIR_STYLES, HAIR_COLORS, TOPS, TOP_COLORS, BOTTOMS, BOTTOM_COLORS, SHOE_COLORS,
+  cleanLook, randomLook, genderDefaults, GENDERS, SKIN_TONES, HAIR_STYLES, HAIR_COLORS, TOPS, TOP_COLORS, BOTTOMS, BOTTOM_COLORS, SHOE_COLORS,
   BUILDS, ACCESSORIES, FACES, HEAD_SHAPES,
 } from "../../shared/looks.js";
 import { SEGMENTS, CHOICES, ROWS, COLS, seatLabel, REACTIONS } from "../../shared/show.js";
@@ -23,7 +25,13 @@ let stream: { close(): void } | null = null;
 function show(v: string) {
   view = v;
   document.querySelectorAll(".view").forEach((e) => e.classList.toggle("on", e.id === `v-${v}`));
-  if (v === "wardrobe") { drawMirror(); buildTab(); }
+  if (v === "wardrobe") {
+    drawMirror(); buildTab(); buildGender();
+    const joined = !!saved.id;
+    $("welcome").style.display = joined ? "none" : "";
+    $("wdone").textContent = !joined ? "Xong · lấy vé →" : me?.seat == null ? "Xong · chọn ghế →" : "Xong ✓";
+  }
+  if (v === "ticket") renderTicket();
   if (v === "seats") renderSeats();
   if (v === "main") renderMain();
   scrollTo(0, 0);
@@ -42,14 +50,43 @@ $<HTMLFormElement>("joinform").addEventListener("submit", async (e) => {
   if (r.error) { $("joinerr").textContent = r.error; return; }
   Object.assign(saved, { id: r.id, token: r.token, name, look, seat: null }); save();
   startStream();
-  show("wardrobe");
+  gate(name);
 });
+
+// ---------------------------------------------------------------- ticket + the door
+function ticketNo(id?: string) { return id ? `Nº ${String(parseInt(id.slice(0, 6), 16) % 100000).padStart(5, "0")}` : "Nº ——"; }
+function renderTicket() {
+  const v = $<HTMLInputElement>("name").value.trim();
+  const el = $("tname");
+  el.textContent = v || "Tên của bạn";
+  el.classList.toggle("empty", !v);
+  $("tno").textContent = ticketNo(saved.id);
+  drawAvatar($<HTMLCanvasElement>("tface"), look, {}, "bust");
+}
+$("name").addEventListener("input", () => {
+  renderTicket();
+  const el = $("tname"); el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+});
+$("tback").addEventListener("click", () => show("wardrobe"));
+
+let gateRun: ReturnType<typeof playGate> | null = null;
+async function gate(name: string) {
+  show("gate");
+  const cap = $("gatecap");
+  gateRun = playGate($<HTMLCanvasElement>("gatecv"), look, name);
+  const capT = setInterval(() => { if (gateRun) cap.textContent = gateCaption(gateRun.elapsed()); }, 150);
+  await gateRun.finished;
+  clearInterval(capT);
+  gateRun = null;
+  show(me?.seat != null ? "main" : "seats");
+}
+$("gateskip").addEventListener("click", () => gateRun?.skip());
 
 /** the server forgot us (it restarted / slept): join again with the same name, clothes and seat */
 async function rejoin() {
-  if (!saved.name) { saved.id = saved.token = undefined; save(); show("join"); return; }
+  if (!saved.name) { saved.id = saved.token = undefined; save(); show("wardrobe"); return; }
   const r = await post("/api/join", { name: saved.name, look, seat: saved.seat ?? undefined });
-  if (r.error) { show("join"); return; }
+  if (r.error) { show("ticket"); return; }
   saved.id = r.id; saved.token = r.token; save();
   startStream();
 }
@@ -68,7 +105,7 @@ function startStream() {
       const first = !me;
       me = m;
       saved.seat = m.seat; saved.name = m.name; save();
-      if (first && view !== "wardrobe" && view !== "seats") show(m.seat == null ? "wardrobe" : "main");
+      if (first && !["wardrobe", "seats", "gate", "ticket"].includes(view)) show(m.seat == null ? "seats" : "main");
       if (view === "seats") renderSeats();
       if (view === "main") renderMain();
     },
@@ -108,14 +145,21 @@ $("opts").addEventListener("click", (e) => {
   if (!b) return;
   setLook({ ...look, [b.dataset.f!]: JSON.parse(b.dataset.v!) });
 });
-$("dice").addEventListener("click", () => setLook(randomLook()));
-$("wdone").addEventListener("click", () => show("seats"));
+$("dice").addEventListener("click", () => setLook(randomLook(Math.random, look.gender)));
+$("wdone").addEventListener("click", () => show(!saved.id ? "ticket" : me?.seat == null ? "seats" : "main"));
+function buildGender() {
+  $("gender").innerHTML = GENDERS.map((g) => `<button type="button" role="radio" aria-checked="${look.gender === g.id}" class="${look.gender === g.id ? "on" : ""}" data-g="${g.id}">${g.label}</button>`).join("");
+}
+$("gender").addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>("[data-g]");
+  if (b && b.dataset.g !== look.gender) setLook(genderDefaults(look, b.dataset.g));
+});
 
 let lookTimer = 0;
 function setLook(l: Partial<Look>) {
   look = cleanLook(l);
   saved.look = look; save();
-  drawMirror(); buildTab();
+  drawMirror(); buildTab(); buildGender();
   clearTimeout(lookTimer);
   lookTimer = window.setTimeout(() => { if (saved.id) post("/api/me/look", { id: saved.id, token: saved.token, look }); }, 250);
 }
@@ -285,6 +329,7 @@ $("votebox").addEventListener("click", async (e) => {
 // ---------------------------------------------------------------- boot
 (async () => {
   await fontsReady();
-  if (saved.id && saved.token) { startStream(); show(saved.seat != null ? "main" : "wardrobe"); }
-  else show("join");
+  // a scan lands straight in the wardrobe; someone already in the hall goes back to their seat
+  if (saved.id && saved.token) { startStream(); show(saved.seat != null ? "main" : "seats"); }
+  else show("wardrobe");
 })();
