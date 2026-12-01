@@ -9,7 +9,7 @@ import qrcode from "qrcode-generator";
 import { InkPass, noInkFallback } from "../engine/ink";
 import { GradeEffect, GRADES } from "../engine/grade";
 import { Theater, SCREEN, seatPos, standPos, STAND_MAX, type CamPose, type Frame, type Person, type V3, type McPose } from "./theater";
-import { posterTex } from "./paint";
+import { posterTex, loadPoster } from "./paint";
 import { connect, post, serverNow, fontsReady, esc } from "../common/net";
 import { SEGMENTS, CHOICES, TIMING, CARD_W, CARD_H, COLS, SEAT_COUNT, REACTIONS } from "../../shared/show.js";
 import type { Expr, ArmPose } from "../engine/toon";
@@ -289,20 +289,22 @@ function curtainAt(ph: string, el: number, prev: string | null) {
   }
   return 0;
 }
+/** the MC presents from beside the screen, so the poster stays readable behind them */
+const MC_X = -2.6;
 function mcAt(ph: string, el: number, talk: number, t: number): McPose {
   const off: McPose = { visible: false, x: 0, walking: false, dir: 1, walkPhase: 0, talk: 0, expr: "smile", arms: "hang", blink: 0, tilt: 0 };
   const blink = (t % 3.7) < 0.12 ? 1 : 0;
   if (ph === "mc") {
     const line = S.mc[S.mcLine] ?? {};
-    if (el < TIMING.mcIn) return { ...off, visible: true, x: lerp(-5.7, -0.3, el / TIMING.mcIn), walking: true, dir: 1, walkPhase: el * 1.45, expr: "grin", blink };
+    if (el < TIMING.mcIn) return { ...off, visible: true, x: lerp(-5.7, MC_X, el / TIMING.mcIn), walking: true, dir: 1, walkPhase: el * 1.05, expr: "grin", blink };
     const idle = Math.sin(t * 1.3) * 2;
-    return { ...off, visible: true, x: -0.3, talk, expr: (line.expr ?? "smile") as Expr, arms: (line.arms ?? "present") as ArmPose, blink, tilt: idle };
+    return { ...off, visible: true, x: MC_X, talk, expr: (line.expr ?? "smile") as Expr, arms: (line.arms ?? "present") as ArmPose, blink, tilt: idle };
   }
   if (ph === "mcExit") {
-    if (el < 0.5) return { ...off, visible: true, x: -0.3, expr: "grin", arms: "present", blink };
+    if (el < 0.5) return { ...off, visible: true, x: MC_X, expr: "grin", arms: "present", blink };
     const k = (el - 0.5) / (TIMING.mcOut - 0.2);
     if (k > 1) return off;
-    return { ...off, visible: true, x: lerp(-0.3, 5.9, k), walking: true, dir: 1, walkPhase: el * 1.6, expr: "grin", blink };
+    return { ...off, visible: true, x: lerp(MC_X, -5.9, k), walking: true, dir: -1, walkPhase: el * 1.7, expr: "grin", blink }; // back into the left wing
   }
   return off;
 }
@@ -560,7 +562,8 @@ function arm() {
 
 async function boot() {
   if (!KEY) { $("gate").innerHTML = `<div class="gatebox"><h1>Thiếu mã điều khiển</h1><p>Mở trang này bằng đường dẫn có <code>?key=…</code> (in ra khi chạy server).</p></div>`; return; }
-  await fontsReady();
+  await Promise.all([fontsReady(), loadPoster()]);
+  posterKind = "";
   posterTexCur = posterTex("soon");
   if (PREVIEW) { $("gate").classList.remove("on"); document.body.classList.add("preview"); }
   else {

@@ -106,9 +106,29 @@ export const exitTex = () => ctex("cine_exit", 256, 96, (g) => {
   g.fillStyle = "#e9fff3"; g.font = `800 52px ${TITLE_FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("LỐI RA", 128, 52);
 }, false);
 
-/** poster on the cinema screen before the film: the film's title card style */
+/** the film's key art (public/img/poster.jpg); loaded once at boot, the drawn title card is the fallback */
+let posterImg: HTMLImageElement | null = null;
+export const loadPoster = (src = "/img/poster.jpg") => new Promise<void>((resolve) => {
+  const img = new Image();
+  img.onload = () => { posterImg = img; resolve(); };
+  img.onerror = () => resolve();
+  img.src = src;
+});
+
+/** poster on the cinema screen before the film */
 export type PosterKind = "soon" | "title" | "end";
-export const posterTex = (kind: PosterKind, sub = "") => ctex(`cine_poster_${kind}_${sub}`, 1920, 1080, (g, r) => {
+export const posterTex = (kind: PosterKind, sub = "") => ctex(`cine_poster_${kind}_${sub}_${posterImg ? "art" : "card"}`, 1920, 1080, (g, r) => {
+  if (posterImg && kind !== "end") {
+    g.drawImage(posterImg, 0, 0, 1920, 1080);
+    if (kind === "soon") { // a "coming soon" sticker in the corner
+      g.save(); g.translate(1690, 120); g.rotate(0.06);
+      g.fillStyle = "#e0533d"; g.strokeStyle = INK; g.lineWidth = 8;
+      g.beginPath(); g.roundRect(-170, -52, 340, 104, 22); g.fill(); g.stroke();
+      g.font = `800 58px ${TITLE_FONT}`; g.lineWidth = 9; g.strokeText("SẮP CHIẾU", 0, 4); g.fillStyle = "#fff8ea"; g.fillText("SẮP CHIẾU", 0, 4);
+      g.restore();
+    }
+    return;
+  }
   const bg = g.createRadialGradient(960, 540, 80, 960, 540, 1100);
   bg.addColorStop(0, "#262628"); bg.addColorStop(1, "#0c0c0d");
   g.fillStyle = bg; g.fillRect(0, 0, 1920, 1080);

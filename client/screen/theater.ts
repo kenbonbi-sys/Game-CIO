@@ -23,6 +23,7 @@ export const MC_Z = -8.1;
 export const ROW_Z = (r: number) => -3.0 + r * 1.25;
 export const ROW_Y = (r: number) => r * 0.34;
 export const SEAT_X = (c: number) => (c - (COLS - 1) / 2) * 1.0;
+const CUR_COLS = 88, CUR_ROWS = 24;
 const SIT_BASE = 0.33; // card base above the tier floor for a seated person (hips on the cushion)
 const SEAT_FRONT = -0.3; // ... and how far in front of the row line it stands
 
@@ -65,7 +66,8 @@ export class Theater {
   private actors: Actor[] = [];
   private fxs: Fx[] = [];
   private sun = new THREE.DirectionalLight("#fff1dc", 2.6);
-  private curtains: { mesh: THREE.Mesh; side: number }[] = [];
+  private curtains: { mesh: THREE.Mesh; side: number; tie: THREE.Mesh }[] = [];
+  private curtainMats: THREE.MeshLambertMaterial[] = [];
   private screenMat: THREE.MeshBasicMaterial;
   private glow: { mat: THREE.MeshBasicMaterial; base: THREE.Color }[] = [];
   private beam: THREE.Mesh; private beamMat: THREE.MeshBasicMaterial;
@@ -175,16 +177,22 @@ export class Theater {
 
     // ---------------- curtain (rebuilt when it moves), valance in front ----------------
     for (const side of [-1, 1]) {
-      const geo = new THREE.PlaneGeometry(1, S.openTop + 0.2 - S.top, 72, 4);
+      const geo = new THREE.PlaneGeometry(1, 1, CUR_COLS, CUR_ROWS);
       const mesh = new THREE.Mesh(geo, m.curtain);
       mesh.castShadow = true; mesh.receiveShadow = true;
       R.add(mesh);
-      this.curtains.push({ mesh, side });
+      // the gold rope that ties the gathered drape back (only once it is open)
+      const tie = new THREE.Mesh(box(0, 0, 0, 0.7, 0.09, 0.42), m.gold);
+      tie.castShadow = true;
+      R.add(tie);
+      this.curtains.push({ mesh, side, tie });
     }
+    this.curtainMats = [m.curtain];
     const valMat = lam("c_valance", () => ({ map: valanceTex(), alphaTest: 0.5, side: THREE.DoubleSide }));
     const val = new THREE.Mesh(quad(V(-S.open - 0.05, S.openTop - 1.05, S.prosc - 0.26), V(S.open + 0.05, S.openTop - 1.05, S.prosc - 0.26), V(S.open + 0.05, S.openTop + 0.05, S.prosc - 0.26), V(-S.open - 0.05, S.openTop + 0.05, S.prosc - 0.26)), valMat);
     val.receiveShadow = true;
     R.add(val);
+    this.curtainMats.push(valMat);
 
     // ---------------- follow spot: beam from the booth, pools on the floor and the curtain ----------------
     this.beamMat = new THREE.MeshBasicMaterial({ map: beamTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, opacity: 0 });
@@ -227,28 +235,43 @@ export class Theater {
     this.glow.push({ mat, base });
   }
 
-  /** 0 = closed (the two halves meet in the middle), 1 = gathered at the sides */
+  /**
+   * 0 = closed (the two halves meet in the middle), 1 = drawn to the sides and tied back.
+   * A real tab curtain: the rail at the top pulls first and the hem drags behind, the fabric bunches into deeper folds
+   * as it gathers, and the open drape is pinched by a gold tieback a third of the way up, so it stays visible at the
+   * sides of the stage instead of vanishing behind the proscenium.
+   */
   private setCurtain(open: number) {
     if (Math.abs(open - this.lastCurtain) < 1e-4) return;
     this.lastCurtain = open;
-    const S = STAGE, e = open * open * (3 - 2 * open), folds = 9;
-    const width = lerp(S.open + 0.12, 0.75, e), amp = lerp(0.07, 0.17, e);
-    for (const { mesh, side } of this.curtains) {
+    const S = STAGE, H = S.openTop + 0.2 - S.top, closedW = S.open + 0.12, folds = 11, TIE = 0.3;
+    const smooth = (x: number) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
+    /** width of the open drape at height yy (0 hem .. 1 rail): wide at the rail, pinched at the tieback, flared at the floor */
+    const openW = (yy: number) => yy > TIE ? lerp(0.5, 1.7, Math.pow((yy - TIE) / (1 - TIE), 1.4)) : lerp(0.5, 0.95, Math.pow((TIE - yy) / TIE, 1.6));
+    const n = CUR_COLS + 1;
+    for (const { mesh, side, tie } of this.curtains) {
       const pos = (mesh.geometry as THREE.PlaneGeometry).attributes.position as THREE.BufferAttribute;
-      const n = 73, rows = pos.count / n;
-      for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) {
-        const k = j * n + i, s = i / (n - 1); // 0 = inner (leading) edge, 1 = outer edge
-        const yLocal = pos.getY(k);
-        const yy = (yLocal + (S.openTop + 0.2 - S.top) / 2) / (S.openTop + 0.2 - S.top); // 0 bottom .. 1 top
-        // the leading edge lags a little at the hem while travelling (fabric swings)
-        const lag = Math.sin(Math.PI * e) * 0.35 * (1 - yy) * (1 - s);
-        const x = side * (S.open + 0.15 - width * (1 - s) + lag);
-        const z = S.curtainZ + amp * Math.sin(s * folds * Math.PI * 2 + (side > 0 ? 1.3 : 0)) * (0.65 + 0.35 * yy);
-        pos.setXYZ(k, x, S.top + yy * (S.openTop + 0.2 - S.top), z);
+      for (let j = 0; j <= CUR_ROWS; j++) {
+        const yy = 1 - j / CUR_ROWS; // PlaneGeometry rows run top to bottom
+        const ey = smooth(open * 1.3 - (1 - yy) * 0.3); // the rail leads, the hem follows
+        const w = lerp(closedW, openW(yy), ey);
+        const gather = 1 - w / closedW; // 0 flat .. ~0.9 bunched
+        const amp = 0.05 + 0.2 * gather;
+        const swing = Math.sin(Math.PI * smooth(open)) * 0.25 * (1 - yy); // the hem swings while travelling
+        for (let i = 0; i < n; i++) {
+          const s = i / (n - 1); // 0 = inner (leading) edge, 1 = outer edge
+          const x = side * (S.open + 0.15 - w * (1 - s) + swing * (1 - s));
+          const z = S.curtainZ + amp * Math.sin(s * folds * Math.PI * 2 + (side > 0 ? 1.3 : 0)) * (0.7 + 0.3 * yy);
+          pos.setXYZ(j * n + i, x, S.top + yy * H, z);
+        }
       }
       pos.needsUpdate = true;
       mesh.geometry.computeVertexNormals();
       mesh.geometry.computeBoundingSphere();
+      const tieOn = smooth((open - 0.8) / 0.2);
+      tie.visible = tieOn > 0.01;
+      tie.position.set(side * (S.open + 0.15 - openW(TIE) / 2 - 0.05), S.top + TIE * H, S.curtainZ + 0.05);
+      tie.scale.set(tieOn, 1, 1);
     }
   }
 
@@ -279,8 +302,9 @@ export class Theater {
     CHAR.uCharTint.value.set(1.0, 0.93, 0.86); CHAR.uCharShade.value = 0.9; CHAR.uGrad.value = 0.08; CHAR.uBodyGrad.value = 0.2; CHAR.uSideTint.value.set(0.9, 0.89, 0.92);
     for (const g of this.glow) g.mat.color.copy(g.base).multiplyScalar(0.12 + 0.88 * h);
 
-    // ---- curtain + screen ----
+    // ---- curtain + screen: stage lights keep the velvet readable while the house goes dark ----
     this.setCurtain(f.curtain);
+    for (const cm of this.curtainMats) cm.color.setScalar(Math.max(1, 0.62 / k));
     if (this.screenMat.map !== f.screenTex) { this.screenMat.map = f.screenTex; this.screenMat.needsUpdate = true; }
     this.screenMat.color.setScalar(f.screenK);
 
