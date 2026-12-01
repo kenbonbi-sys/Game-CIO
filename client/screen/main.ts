@@ -391,12 +391,6 @@ function drawQr(url: string) {
 let qrFor = "";
 
 function lobbyUi() {
-  const seated = roster.filter((p) => p.seat != null).length;
-  $("count").textContent = `${seated}/${SEAT_COUNT}`;
-  const dots = $("dots");
-  if (dots.childElementCount !== SEAT_COUNT) dots.innerHTML = Array.from({ length: SEAT_COUNT }, () => "<i></i>").join("");
-  const taken = new Set(roster.filter((p) => p.seat != null).map((p) => p.seat));
-  Array.from(dots.children).forEach((d, i) => d.classList.toggle("on", taken.has(i)));
   const dressing = roster.filter((p) => p.seat == null && p.online);
   $("dressing").innerHTML = dressing.length
     ? `Đang thay đồ: <b>${dressing.slice(0, 5).map((p) => esc(p.name)).join(", ")}</b>${dressing.length > 5 ? ` +${dressing.length - 5}` : ""}`
