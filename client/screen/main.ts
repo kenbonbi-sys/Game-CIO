@@ -36,7 +36,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NoToneMapping;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color("#0b0910");
+scene.background = new THREE.Color("#0a0a0b");
 const camera = new THREE.PerspectiveCamera(40, W / H, 0.05, 200);
 const theater = new Theater();
 scene.add(theater.root);

@@ -75,19 +75,19 @@ export class Theater {
     const b = new Batch();
     const m = {
       carpet: lam("c_carpet", () => ({ map: carpetTex() })),
-      riser: lam("c_riser", () => ({ color: "#3a1424" })),
+      riser: lam("c_riser", () => ({ color: "#121213" })),
       wall: lam("c_wall", () => ({ map: wallPanelTex() })),
-      dark: lam("c_dark", () => ({ color: "#1d1824" })),
-      ceiling: lam("c_ceil", () => ({ color: "#221b2a" })),
+      dark: lam("c_dark", () => ({ color: "#111113" })),
+      ceiling: lam("c_ceil", () => ({ color: "#0e0e10" })),
       stage: lam("c_stage", () => ({ map: stageWoodTex() })),
       stageFace: lam("c_stageFace", () => ({ color: "#2a1a1f" })),
       prosc: lam("c_prosc", () => ({ map: prosceniumTex() })),
       gold: lam("c_gold", () => ({ color: "#d6a64e" })),
       seat: lam("c_seat", () => ({ map: velvetTex("c_seatVel", "#a8283a") })),
-      seatBack: lam("c_seatBack", () => ({ color: "#2b2230" })),
-      arm: lam("c_arm", () => ({ color: "#2a2230" })),
+      seatBack: lam("c_seatBack", () => ({ color: "#1c1c1e" })),
+      arm: lam("c_arm", () => ({ color: "#1a1a1c" })),
       curtain: lam("c_curtain", () => ({ map: velvetTex("c_curtVel", "#b3243a"), side: THREE.DoubleSide })),
-      door: lam("c_door", () => ({ color: "#4a2a36" })),
+      door: lam("c_door", () => ({ color: "#26262a" })),
       black: unlit("c_black", () => ({ color: new THREE.Color("#050407") })),
     };
     const W = HALL.halfW, S = STAGE;
@@ -270,10 +270,10 @@ export class Theater {
     const sunDir = new THREE.Vector3(-0.35, 0.78, 0.6).normalize();
     this.sun.position.set(0, 2, -3).addScaledVector(sunDir, 40); this.sun.target.position.set(0, 2, -3);
     this.sun.intensity = 2.6;
-    TONE.uLitCol.value.set(1.28 * k, 1.13 * k, 0.98 * k); TONE.uShadeCol.value.set(0.66 * k, 0.55 * k, 0.72 * k);
-    TONE.uShadeLift.value.set(0.03 * k, 0.02 * k, 0.05 * k);
+    TONE.uLitCol.value.set(1.28 * k, 1.13 * k, 0.98 * k); TONE.uShadeCol.value.set(0.62 * k, 0.6 * k, 0.64 * k);
+    TONE.uShadeLift.value.set(0.03 * k, 0.03 * k, 0.03 * k);
     TONE.uLambert.value = 0.32; TONE.uSideK.value = 0.9; TONE.uTerm.value = 0.25; TONE.uBounce.value.set(0.03 * k, 0.012 * k, 0); TONE.uSat.value = 1.06;
-    CHAR.uCharTint.value.set(1.0, 0.93, 0.86); CHAR.uCharShade.value = 0.9; CHAR.uGrad.value = 0.08; CHAR.uBodyGrad.value = 0.2; CHAR.uSideTint.value.set(0.88, 0.84, 0.96);
+    CHAR.uCharTint.value.set(1.0, 0.93, 0.86); CHAR.uCharShade.value = 0.9; CHAR.uGrad.value = 0.08; CHAR.uBodyGrad.value = 0.2; CHAR.uSideTint.value.set(0.9, 0.89, 0.92);
     for (const g of this.glow) g.mat.color.copy(g.base).multiplyScalar(0.12 + 0.88 * h);
 
     // ---- curtain + screen ----

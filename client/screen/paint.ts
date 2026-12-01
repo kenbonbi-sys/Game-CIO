@@ -8,12 +8,12 @@ const INK = "#241726";
 
 /** cinema carpet: deep wine with a small diamond repeat and gold flecks */
 export const carpetTex = () => ctex("cine_carpet", 512, 512, (g, r) => {
-  g.fillStyle = "#5a1f30"; g.fillRect(0, 0, 512, 512);
+  g.fillStyle = "#151416"; g.fillRect(0, 0, 512, 512);
   for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
     const cx = i * 64 + (j % 2) * 32, cy = j * 64;
-    g.fillStyle = jit(r, "#6b2a3c", 0.06, 3, 0.08);
+    g.fillStyle = jit(r, "#2a1a1e", 0.06, 3, 0.08);
     g.beginPath(); g.moveTo(cx, cy - 22); g.lineTo(cx + 22, cy); g.lineTo(cx, cy + 22); g.lineTo(cx - 22, cy); g.closePath(); g.fill();
-    g.fillStyle = "rgba(226,178,90,0.55)"; g.beginPath(); g.arc(cx, cy, 3.2, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "rgba(226,178,90,0.4)"; g.beginPath(); g.arc(cx, cy, 3.2, 0, Math.PI * 2); g.fill();
   }
   for (let n = 0; n < 1800; n++) { g.fillStyle = r() < 0.5 ? "rgba(20,5,12,0.25)" : "rgba(255,220,200,0.06)"; g.fillRect(r() * 512, r() * 512, 2, 2); }
 });
@@ -34,11 +34,11 @@ export const velvetTex = (key: string, base: string) => ctex(key, 512, 512, (g, 
 
 /** fabric wall panels with a gold pin-stripe (side walls) */
 export const wallPanelTex = () => ctex("cine_wall", 512, 512, (g, r) => {
-  g.fillStyle = "#3b2340"; g.fillRect(0, 0, 512, 512);
+  g.fillStyle = "#1b1b1e"; g.fillRect(0, 0, 512, 512);
   for (let i = 0; i < 4; i++) {
-    g.fillStyle = jit(r, i % 2 ? "#432848" : "#3a2240", 0.04, 2, 0.06);
+    g.fillStyle = jit(r, i % 2 ? "#202023" : "#1a1a1d", 0.04, 2, 0.06);
     g.fillRect(i * 128 + 6, 6, 116, 500);
-    g.strokeStyle = "rgba(20,8,24,0.6)"; g.lineWidth = 4; g.strokeRect(i * 128 + 6, 6, 116, 500);
+    g.strokeStyle = "rgba(0,0,0,0.6)"; g.lineWidth = 4; g.strokeRect(i * 128 + 6, 6, 116, 500);
     for (let k = 0; k < 18; k++) { g.strokeStyle = "rgba(255,255,255,0.03)"; g.lineWidth = 2; g.beginPath(); g.moveTo(i * 128 + 12 + k * 6, 10); g.lineTo(i * 128 + 12 + k * 6, 502); g.stroke(); }
   }
   g.fillStyle = "rgba(214,170,84,0.65)"; for (let i = 0; i <= 4; i++) g.fillRect(i * 128 - 1, 0, 2, 512);
@@ -88,8 +88,8 @@ export const valanceTex = () => ctex("cine_valance", 1024, 256, (g, r) => {
 
 /** gold-trimmed proscenium face */
 export const prosceniumTex = () => ctex("cine_prosc", 512, 512, (g, r) => {
-  g.fillStyle = "#4a1626"; g.fillRect(0, 0, 512, 512);
-  for (let n = 0; n < 60; n++) { g.fillStyle = jit(r, "#4a1626", 0.05, 2, 0.06); g.globalAlpha = 0.4; g.beginPath(); g.ellipse(r() * 512, r() * 512, 40, 30, 0, 0, 7); g.fill(); }
+  g.fillStyle = "#161618"; g.fillRect(0, 0, 512, 512);
+  for (let n = 0; n < 60; n++) { g.fillStyle = jit(r, "#161618", 0.05, 2, 0.06); g.globalAlpha = 0.4; g.beginPath(); g.ellipse(r() * 512, r() * 512, 40, 30, 0, 0, 7); g.fill(); }
   g.globalAlpha = 1;
 });
 
@@ -110,7 +110,7 @@ export const exitTex = () => ctex("cine_exit", 256, 96, (g) => {
 export type PosterKind = "soon" | "title" | "end";
 export const posterTex = (kind: PosterKind, sub = "") => ctex(`cine_poster_${kind}_${sub}`, 1920, 1080, (g, r) => {
   const bg = g.createRadialGradient(960, 540, 80, 960, 540, 1100);
-  bg.addColorStop(0, "#2a2433"); bg.addColorStop(1, "#0f0d14");
+  bg.addColorStop(0, "#262628"); bg.addColorStop(1, "#0c0c0d");
   g.fillStyle = bg; g.fillRect(0, 0, 1920, 1080);
   for (let n = 0; n < 160; n++) { g.fillStyle = `rgba(255,248,234,${0.03 + r() * 0.05})`; g.beginPath(); g.arc(r() * 1920, r() * 1080, 1 + r() * 3, 0, 7); g.fill(); }
   g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";

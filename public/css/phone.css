@@ -2,7 +2,7 @@
 html { background: var(--bg); }
 html, body { min-height: 100%; }
 body {
-  background: radial-gradient(ellipse at 50% -10%, #3b2340 0%, #1d1824 55%, var(--bg) 100%) fixed;
+  background: radial-gradient(ellipse at 50% -10%, #2a2a2e 0%, #161618 55%, var(--bg) 100%) fixed;
   padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
   overscroll-behavior: none;
 }
@@ -38,7 +38,7 @@ body {
 
 /* ---------------- wardrobe ---------------- */
 .mirror { position: relative; height: 330px; border: 5px solid var(--ink); border-radius: var(--r); box-shadow: 7px 7px 0 var(--ink); overflow: hidden;
-  background: radial-gradient(ellipse at 50% 30%, #4a2a50 0%, #2a1a30 60%, #1d1220 100%); }
+  background: radial-gradient(ellipse at 50% 30%, #3a3a3e 0%, #1e1e21 60%, #111113 100%); }
 .mirror canvas { position: absolute; left: 50%; bottom: 6px; height: 318px; width: auto; transform: translateX(-50%); z-index: 2; }
 .mirror .spot { position: absolute; left: 50%; bottom: 0; width: 230px; height: 50px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(ellipse, rgba(255,240,200,.55), transparent 70%); z-index: 1; }
 .mirror::before { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255,248,234,.07) 45%, transparent 60%); z-index: 3; pointer-events: none; }
@@ -71,7 +71,7 @@ body {
 
 /* ---------------- main ---------------- */
 .bar.me { background: var(--paper); color: var(--ink); border: 4px solid var(--ink); border-radius: 18px; box-shadow: 5px 5px 0 var(--ink); padding: 6px 8px; }
-.bar.me canvas { width: 54px; height: 54px; border-radius: 12px; background: #3b2340; border: 3px solid var(--ink); }
+.bar.me canvas { width: 54px; height: 54px; border-radius: 12px; background: #2a2a2e; border: 3px solid var(--ink); }
 .bar.me .who { flex: 1; display: grid; line-height: 1.15; }
 .bar.me .who b { font: 800 1.15rem var(--ui); }
 .bar.me .who span { font-weight: 700; color: var(--wine); font-size: .9rem; }

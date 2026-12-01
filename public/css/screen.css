@@ -1,7 +1,7 @@
 /* Projector: a fixed 1920 x 1080 stage scaled to fit (black bars if the aspect differs). */
 html, body { height: 100%; overflow: hidden; background: #000; cursor: none; }
 body.preview { cursor: default; }
-#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 50% 50%; overflow: hidden; background: #0b0910; }
+#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 50% 50%; overflow: hidden; background: #0a0a0b; }
 #gl { position: absolute; inset: 0; width: 1920px; height: 1080px; display: block; }
 #film { position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: contain; background: #000; opacity: 0; pointer-events: none; }
 
@@ -101,7 +101,7 @@ body:not([data-phase="lobby"]) #lobby .panel { transform: translateX(-760px) rot
 }
 
 /* ---------------- start gate + status ---------------- */
-#gate { position: absolute; inset: 0; display: none; place-items: center; background: radial-gradient(ellipse at center, #2a2433 0%, #0b0910 75%); cursor: default; z-index: 10; }
+#gate { position: absolute; inset: 0; display: none; place-items: center; background: radial-gradient(ellipse at center, #26262a 0%, #0a0a0b 75%); cursor: default; z-index: 10; }
 #gate.on { display: grid; }
 .gatebox { width: 900px; text-align: center; color: var(--paper); }
 .gatebox .kicker { font: 700 30px var(--ui); color: var(--b); }
