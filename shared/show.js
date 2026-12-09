@@ -107,3 +107,25 @@ export const REACTIONS = [
 ];
 
 export const NAME_MAX = 18;
+
+/** Extract an 11-character YouTube video ID from any standard URL (watch, youtu.be, shorts, embed, live, music) or raw ID. */
+export function parseYoutubeId(input) {
+  const s = String(input ?? "").trim();
+  if (!s) return null;
+  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+  try {
+    const u = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`);
+    const host = u.hostname.replace(/^www\./i, "").toLowerCase();
+    if (host === "youtu.be") {
+      const id = u.pathname.split("/").filter(Boolean)[0] ?? "";
+      return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
+    }
+    if (host === "youtube.com" || host === "m.youtube.com" || host === "music.youtube.com" || host === "youtube-nocookie.com") {
+      const v = u.searchParams.get("v");
+      if (v && /^[A-Za-z0-9_-]{11}$/.test(v)) return v;
+      const parts = u.pathname.split("/").filter(Boolean);
+      if (["embed", "shorts", "live", "v"].includes(parts[0]) && parts[1] && /^[A-Za-z0-9_-]{11}$/.test(parts[1])) return parts[1];
+    }
+  } catch { /* fall through */ }
+  return null;
+}

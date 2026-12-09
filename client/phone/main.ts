@@ -274,11 +274,8 @@ function renderMain() {
     const seg = (SEGMENTS as any)[S.ending];
     const vis: string[] = S.visitedEndings ?? [];
     const chips = ENDING_KEYS.map((k) => `<span class="echip${vis.includes(k) ? " on" : ""}${k === S.ending ? " cur" : ""}">${vis.includes(k) ? "✓ " : ""}${esc(k)}</span>`).join("");
-    card.innerHTML = `<div class="lkick">BÀI HỌC · ${esc(seg?.short ?? "")}</div>
-      <h2>${esc(seg?.label ?? "")}</h2>
-      <blockquote class="lquote">“${esc(seg?.lesson ?? "")}”</blockquote>
-      <div class="echips">${chips}</div>
-      <p>${S.recommendedFlashback ? "Sắp tua ngược thời gian để thử lựa chọn khác — thả cảm xúc bên dưới nhé!" : `Đã khám phá trọn vẹn ${ENDING_KEYS.length}/${ENDING_KEYS.length} kết thúc!`}</p>`;
+    card.innerHTML = `<blockquote class="lquote">“${esc(seg?.lesson ?? "")}”</blockquote>
+      <div class="echips">${chips}</div>`;
     return;
   }
   if (ph === "flashback" && S.flashback) {
@@ -292,24 +289,23 @@ function renderMain() {
     return;
   }
   if (ph === "end") {
-    const seg = (SEGMENTS as any)[S.ending];
     const vis: string[] = S.visitedEndings ?? (S.ending ? [S.ending] : []);
     const lessons = vis.map((k) => {
       const s = (SEGMENTS as any)[k];
-      return `<p class="end-lesson"><b>${esc(k)}</b> ${esc(s?.lesson ?? s?.label ?? "")}</p>`;
+      return `<p class="end-lesson"><b>${esc(k)}</b> ${esc(s?.lesson ?? "")}</p>`;
     }).join("");
     const lines = S.history.map((h: any) => {
       const c = (CHOICES as any)[h.choice], mine = me.ballots?.[h.choice];
       return `<p><b>${esc(c.question)}</b><br>Cả rạp: <b>${h.winner}</b> · Bạn: <b>${mine ?? "—"}</b>${mine && mine === h.winner ? " 🎯" : ""}</p>`;
     }).join("");
-    card.innerHTML = `<h2>Kết thúc</h2><p><b>${vis.length > 1 ? `Đã khám phá ${vis.length}/${ENDING_KEYS.length} kết thúc` : esc(seg?.label ?? "")}</b></p>
+    card.innerHTML = `<h2>Kết thúc</h2>${vis.length > 1 ? `<p><b>Đã khám phá ${vis.length}/${ENDING_KEYS.length} kết thúc</b></p>` : ""}
       <div class="pathchips">${S.path.map((k: string) => `<span>${esc((SEGMENTS as any)[k].short)}</span>`).join("›")}</div>${lessons}${lines}
       <p>Cảm ơn bạn đã cùng xem! ❤️</p>`;
     return;
   }
   const [h, p] = PHASE_TEXT[ph] ?? ["", ""];
   let body = `<h2>${h}</h2><p>${p}</p>`;
-  if (ph === "film") body = `<h2>Đang chiếu</h2><p><b>${esc((SEGMENTS as any)[S.seg]?.label ?? "")}</b></p><p>Tới lúc chọn, điện thoại sẽ rung. Cứ xem phim đã!</p>`;
+  if (ph === "film") body = `<h2>Đang chiếu</h2><p>Tới lúc chọn, điện thoại sẽ rung. Cứ xem phim đã!</p>`;
   if (ph === "mc" && S.mc[S.mcLine]) body += `<div class="mcline"><b>MC</b>${esc(S.mc[S.mcLine].text)}</div>`;
   if (ph === "lobby") body += `<div class="row"><button class="btn alt small" type="button" data-go="seats">Đổi ghế</button><button class="btn alt small" type="button" data-go="wardrobe">Đổi đồ</button></div>`;
   card.innerHTML = body;

@@ -11,6 +11,9 @@ import { GradeEffect, GRADES } from "../engine/grade";
 import { Theater, SCREEN, seatPos, standPos, STAND_MAX, type CamPose, type Frame, type Person, type V3, type McPose } from "./theater";
 import { posterTex, loadPoster } from "./paint";
 import { MemoryStrip, RewindRenderer, type FlashbackInfo } from "./rewind";
+import { LobbyMusicPlayer } from "./music";
+import { playDoorOpen, playDoorClose, playFootstep, playCardPop } from "./sfx";
+import { mcIllustrationFor } from "./mcVisuals";
 import { connect, post, serverNow, fontsReady, esc } from "../common/net";
 import { SEGMENTS, ENDING_KEYS, CHOICES, TIMING, CARD_W, CARD_H, COLS, REACTIONS } from "../../shared/show.js";
 import type { Expr, ArmPose } from "../engine/toon";
@@ -72,6 +75,12 @@ const filmUrl = (seg: string) => films.get(seg) ?? `/film/${SEGMENTS[seg as keyo
 const memoryStrip = new MemoryStrip();
 const rewindCv = $<HTMLCanvasElement>("rewind");
 const rewindFx = new RewindRenderer(rewindCv);
+const musicPlayer = new LobbyMusicPlayer(
+  $("ytwrap"),
+  PREVIEW,
+  (error) => { if (!PREVIEW) post(`/api/screen/musicError?key=${KEY}`, { error }); },
+  (videoId, title) => { if (!PREVIEW) post(`/api/screen/musicTitle?key=${KEY}`, { videoId, title }); },
+);
 
 let loaded = ""; // "<token>" for a playing segment, "end:<seg>" for a frozen last frame
 let reportedEnd = 0;
@@ -438,6 +447,45 @@ function doorsAt(ph: string, el: number): [number, number] {
   return [0, 0];
 }
 
+// Door open/close & wooden stage footsteps ("cộp cộp") synced to MC entrance and exit
+let sfxPhaseKey = "";
+let sfxDoorOpen = false;
+let sfxDoorClose = false;
+let sfxLastStep = -1;
+function driveMcFoley(ph: string, el: number) {
+  if (PREVIEW || !armed || !actx) return;
+  if (ph !== "mc" && ph !== "mcExit") { sfxPhaseKey = ""; return; }
+  const key = `${ph}|${S?.phaseAt ?? 0}`;
+  if (key !== sfxPhaseKey) {
+    sfxPhaseKey = key;
+    // If projector just loaded mid-animation, skip cues already in the past so nothing bursts at once
+    if (ph === "mc") {
+      sfxDoorOpen = el > DOOR_T0 + 0.35;
+      sfxDoorClose = el > TIMING.mcIn - 0.1;
+      sfxLastStep = el > STEP_T0 ? Math.floor((el - STEP_T0) / 0.36) : -1;
+    } else {
+      sfxDoorOpen = el > 0.65;
+      sfxDoorClose = el > 3.1;
+      sfxLastStep = el > 0.65 ? Math.floor((el - 0.65) / 0.32) : -1;
+    }
+  }
+  if (ph === "mc") {
+    if (!sfxDoorOpen && el >= DOOR_T0) { sfxDoorOpen = true; playDoorOpen(actx); }
+    if (el >= STEP_T0 && el < TIMING.mcIn - 0.12) {
+      const step = Math.floor((el - STEP_T0) / 0.36);
+      if (step > sfxLastStep) { sfxLastStep = step; playFootstep(actx, step); }
+    }
+    if (!sfxDoorClose && el >= TIMING.mcIn - 0.28) { sfxDoorClose = true; playDoorClose(actx); }
+  } else if (ph === "mcExit") {
+    if (!sfxDoorOpen && el >= 0.35) { sfxDoorOpen = true; playDoorOpen(actx); }
+    if (el >= 0.65 && el < 2.45) {
+      const step = Math.floor((el - 0.65) / 0.32);
+      if (step > sfxLastStep) { sfxLastStep = step; playFootstep(actx, step); }
+    }
+    if (!sfxDoorClose && el >= 2.9) { sfxDoorClose = true; playDoorClose(actx); }
+  }
+}
+
 // Per-line subtle gaze direction so MC looks toward poster when talking about screen, and warmly scans the room
 const LINE_LOOK = [0.15, 0.0, 0.55, -0.1, 0.2, -0.25, 0.05];
 function mcAt(ph: string, el: number, talk: number, t: number): McPose {
@@ -598,7 +646,35 @@ function lobbyUi() {
   $("dressing").innerHTML = dressing.length
     ? `Đang thay đồ: <b>${dressing.slice(0, 5).map((p) => esc(p.name)).join(", ")}</b>${dressing.length > 5 ? ` +${dressing.length - 5}` : ""}`
     : "";
+  musicUi();
 }
+
+let musicUiKey = "";
+function musicUi() {
+  const bar = $("musicbar");
+  const m = S?.music;
+  const has = !!m?.videoId;
+  bar.classList.toggle("on", has);
+  if (!has) { musicUiKey = ""; return; }
+  const isPlaying = !!m.playing && !m.muted;
+  bar.classList.toggle("playing", isPlaying);
+  bar.classList.toggle("muted", !!m.muted);
+  const k = `${m.videoId}|${m.title}|${m.playing}|${m.muted}|${m.error}`;
+  if (k === musicUiKey) return;
+  musicUiKey = k;
+  const stateLabel = m.error ? "Không phát được video này" : m.muted ? "Đã tắt tiếng (Mute)" : m.playing ? "Nhạc sảnh chờ" : "Đang tạm dừng";
+  const title = m.title || "Nhạc nền YouTube";
+  bar.innerHTML = `<div class="disc" aria-hidden="true"></div>
+    <div class="minfo">
+      <div class="mkick"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>${esc(stateLabel)}</span></div>
+      <div class="mtitle">${esc(title)}</div>
+    </div>
+    <button type="button" class="mmute" id="mmute" title="${m.muted ? "Bật tiếng nhạc" : "Tắt tiếng nhạc"}" aria-label="${m.muted ? "Bật tiếng" : "Tắt tiếng"}">${m.muted ? "🔇" : "🔊"}</button>`;
+}
+$("musicbar").addEventListener("click", (e) => {
+  if (!(e.target as HTMLElement).closest(".mmute") || !S?.music?.videoId) return;
+  post(`/api/host/music?key=${encodeURIComponent(KEY)}`, { muted: !S.music.muted });
+});
 
 // vote / result overlay on top of the film's own choice frame
 let voteBuilt = "";
@@ -693,12 +769,10 @@ function lessonUi(el: number) {
     return `<span class="${cls}">${visited.includes(ek) ? "✓ " : ""}${esc(ek)}</span>`;
   }).join("");
   const prompt = rec
-    ? (autoSec != null ? `⏪ Tua ngược thời gian sau ${autoSec}s…` : `⏪ Sẵn sàng tua ngược thời gian để thử lựa chọn khác (${visited.length}/${ENDING_KEYS.length} kết thúc)`)
-    : `✨ Đã khám phá trọn vẹn cả ${ENDING_KEYS.length}/${ENDING_KEYS.length} kết thúc của “38%”!`;
+    ? (autoSec != null ? `Tua ngược lại (${autoSec}s)` : "Tua ngược lại")
+    : "Kết thúc buổi chiếu";
   box.innerHTML = `<div class="lcard">
-    <div class="lkicker">BÀI HỌC · ${esc(seg?.label ?? "")}</div>
     <div class="lquote">“${esc(seg?.lesson ?? "")}”</div>
-    <div class="lsub">Lộ trình vừa đi: ${S.path.map((p: string) => esc((SEGMENTS as any)[p]?.short ?? p)).join(" › ")}</div>
     <div class="lprogress">${chips}</div>
     <div class="lprompt">${prompt}</div>
   </div>`;
@@ -729,13 +803,28 @@ function endUi(el: number) {
 }
 
 let subKey = "";
+let mcPopKey = "";
 function subtitleUi(el: number) {
   const sub = $("sub");
-  const on = S.phase === "mc" && el >= TIMING.mcIn && !!S.mc[S.mcLine] && serverNow() >= S.lineAt;
+  const pop = $("mcpop");
+  const line = S.phase === "mc" ? S.mc[S.mcLine] : null;
+  const on = S.phase === "mc" && el >= TIMING.mcIn && !!line && serverNow() >= S.lineAt;
   sub.classList.toggle("on", on);
   if (on) {
-    const k = `${S.mcLine}|${S.mc[S.mcLine].text}`;
-    if (k !== subKey) { subKey = k; sub.innerHTML = `<span class="who">MC</span><span class="line">${esc(S.mc[S.mcLine].text)}</span>`; }
+    const k = `${S.mcLine}|${line.text}`;
+    if (k !== subKey) { subKey = k; sub.innerHTML = `<span class="who">MC</span><span class="line">${esc(line.text)}</span>`; }
+  }
+  const illust = on ? mcIllustrationFor(line) : null;
+  pop.classList.toggle("on", !!illust);
+  if (illust) {
+    const pk = `${S.mcLine}|${illust.kind}`;
+    if (pk !== mcPopKey) {
+      mcPopKey = pk;
+      pop.innerHTML = illust.html;
+      if (armed && !PREVIEW && actx) playCardPop(actx);
+    }
+  } else {
+    mcPopKey = "";
   }
 }
 
@@ -754,6 +843,8 @@ function frame(draw: boolean | number = true) {
   const el = S ? Math.max(0, (serverNow() - S.phaseAt) / 1000) : 0;
   const prev = S?.prevPhase ?? null;
   driveFilm(el);
+  musicPlayer.tick();
+  driveMcFoley(ph, el);
   const talk = driveMc();
   const mc = S ? mcAt(ph, el, talk, t) : mcAt("lobby", 0, 0, t);
 
@@ -837,6 +928,7 @@ function arm() {
     actx.resume();
   } catch { /* plain <audio> still plays */ }
   video.muted = false;
+  musicPlayer.setArmed(true);
   document.documentElement.requestFullscreen?.().catch(() => {});
   post(`/api/screen/preload?key=${KEY}`, { done: films.size, total: Object.keys(SEGMENTS).length, bytes: 0, local: false, armed: true });
 }
@@ -858,6 +950,7 @@ async function boot() {
     state: (s) => {
       S = s;
       if (s.joinUrl && s.joinUrl !== qrFor) { qrFor = s.joinUrl; drawQr(s.joinUrl); }
+      musicPlayer.sync(s.music, s.phase);
       lobbyUi();
     },
     roster: (r) => { roster = r; for (const id of [...anim.keys()]) if (!r.some((p: any) => p.id === id)) anim.delete(id); lobbyUi(); },

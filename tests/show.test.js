@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Show } from "../lib/show.js";
-import { TIMING, MC_LINES } from "../shared/show.js";
+import { TIMING, MC_LINES, parseYoutubeId } from "../shared/show.js";
 
 /** a Show with a fake clock: tick(ms) fires due timers in order */
 function rig() {
@@ -222,4 +222,38 @@ test("reactions are rate limited and muted during the film by default", () => {
   tick(1000);
   show.react(a, "😂");
   assert.equal(got.length, 2);
+});
+
+test("parseYoutubeId handles watch, youtu.be, shorts, embed, music and rejects bad links", () => {
+  assert.equal(parseYoutubeId("https://www.youtube.com/watch?v=jfKfPfyJRdk"), "jfKfPfyJRdk");
+  assert.equal(parseYoutubeId("https://youtu.be/jfKfPfyJRdk?t=30"), "jfKfPfyJRdk");
+  assert.equal(parseYoutubeId("https://music.youtube.com/watch?v=jfKfPfyJRdk&si=abc"), "jfKfPfyJRdk");
+  assert.equal(parseYoutubeId("https://www.youtube.com/shorts/jfKfPfyJRdk"), "jfKfPfyJRdk");
+  assert.equal(parseYoutubeId("https://www.youtube.com/embed/jfKfPfyJRdk"), "jfKfPfyJRdk");
+  assert.equal(parseYoutubeId("jfKfPfyJRdk"), "jfKfPfyJRdk");
+  assert.equal(parseYoutubeId("https://example.com/video"), null);
+  assert.equal(parseYoutubeId("not-a-valid-id"), null);
+});
+
+test("lobby music supports YouTube link, mute/unmute, pause, volume and clear", () => {
+  const { show } = rig();
+  assert.equal(show.setMusic({ url: "https://example.com/nope" }).error, "Link YouTube không hợp lệ");
+  const r = show.setMusic({ url: "https://youtu.be/jfKfPfyJRdk" });
+  assert.ok(r.ok);
+  assert.equal(show.music.videoId, "jfKfPfyJRdk");
+  assert.equal(show.music.playing, true);
+  assert.equal(show.music.muted, false);
+  show.setMusic({ muted: true });
+  assert.equal(show.music.muted, true);
+  show.setMusic({ muted: false });
+  assert.equal(show.music.muted, false);
+  show.setMusic({ playing: false, volume: 120 });
+  assert.equal(show.music.playing, false);
+  assert.equal(show.music.volume, 100);
+  // resetShow preserves configured lobby music
+  show.resetShow();
+  assert.equal(show.music.videoId, "jfKfPfyJRdk");
+  show.setMusic({ clear: true });
+  assert.equal(show.music.videoId, "");
+  assert.equal(show.music.playing, false);
 });

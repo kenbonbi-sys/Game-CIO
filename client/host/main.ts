@@ -28,14 +28,16 @@ function renderPills() {
   if (!S || !H) return;
   const sc = H.screen, pre = sc.preload;
   const online = roster.filter((p) => p.online).length;
+  const m = S.music;
   const pills: [string, string][] = [
     [sc.online ? "ok" : "bad", sc.online ? "Máy chiếu: đã nối" : "Máy chiếu: chưa mở"],
     [pre?.armed ? "ok" : "warn", pre?.armed ? "Âm thanh: bật" : "Máy chiếu chưa bấm “Bật”"],
     [pre && pre.done >= pre.total && pre.total ? "ok" : "warn", pre ? (pre.local ? `Phim: ${pre.done}/${pre.total} từ máy` : `Phim nạp sẵn: ${pre.done}/${pre.total} · ${(pre.bytes / 1e6).toFixed(0)} MB`) : "Phim: chưa nạp"],
     ["", `Điện thoại online: ${online}`],
+    ...(m?.videoId ? [[`music ${m.muted ? "warn" : "ok"}`, m.muted ? "🔇 Nhạc sảnh: tắt tiếng" : m.playing ? "🔊 Nhạc sảnh: đang phát" : "⏸ Nhạc sảnh: tạm dừng"] as [string, string]] : []),
     ["link", `Link vào (QR): ${S.joinUrl?.replace(/^https?:\/\//, "") ?? ""} ✎`],
   ];
-  $("pills").innerHTML = pills.map(([c, t]) => `<span class="pill ${c}"${c === "link" ? ' role="button" tabindex="0" title="Đổi địa chỉ trong mã QR"' : ""}>${esc(t)}</span>`).join("");
+  $("pills").innerHTML = pills.map(([c, t]) => `<span class="pill ${c}"${c === "link" ? ' role="button" tabindex="0" title="Đổi địa chỉ trong mã QR"' : c.startsWith("music") ? ' role="button" tabindex="0" title="Bấm nhanh để tắt / bật tiếng nhạc sảnh chờ"' : ""}>${esc(t)}</span>`).join("");
 }
 
 // ---------------------------------------------------------------- phase + big button + controls
@@ -156,6 +158,62 @@ function tick() {
   }
 }
 setInterval(tick, 250);
+
+// ---------------------------------------------------------------- lobby YouTube music
+let musicKey = "";
+function renderMusic() {
+  if (!S) return;
+  const m = S.music;
+  const box = $("musicbox");
+  const input = $<HTMLInputElement>("musicurl");
+  if (document.activeElement !== input && m?.url && input.value !== m.url) input.value = m.url;
+  const key = JSON.stringify(m) + "|" + S.phase;
+  if (key === musicKey || document.activeElement?.id === "mvol") return;
+  musicKey = key;
+  if (!m?.videoId) {
+    box.innerHTML = `<p class="sub" style="margin:10px 0 0">Chưa có nhạc. Dán link YouTube bên trên để phát nền lúc khán giả vào sảnh chờ.</p>`;
+    return;
+  }
+  const statCls = m.muted ? "mstat muted" : m.playing ? "mstat" : "mstat paused";
+  const statTxt = m.muted ? "🔇 Đã tắt tiếng (Muted)" : !m.playing ? "⏸ Đang tạm dừng" : S.phase === "lobby" ? "🔊 Đang phát ở sảnh chờ" : "⏸ Đã tự tắt (ngoài sảnh chờ)";
+  box.innerHTML = `<div class="mtrack">
+    <div class="mhead">
+      <div class="mthumb-wrap"><span>🎵</span><img class="mthumb" src="https://i.ytimg.com/vi/${esc(m.videoId)}/mqdefault.jpg" alt="" onload="if(this.naturalWidth<=120)this.remove()" onerror="this.remove()"></div>
+      <div class="mmeta">
+        <b>${esc(m.title || `YouTube · ${m.videoId}`)}</b>
+        <span class="${statCls}">${statTxt}</span>
+      </div>
+    </div>
+    ${m.error ? `<div class="merr">⚠️ ${esc(m.error)}</div>` : ""}
+    <div class="row wrap" style="margin-top:0">
+      <button class="btn ${m.muted ? "red" : "teal"} small" type="button" data-mact="mute">${m.muted ? "🔊 Bật tiếng (Unmute)" : "🔇 Tắt tiếng (Mute)"}</button>
+      <button class="btn alt small" type="button" data-mact="play">${m.playing ? "⏸ Tạm dừng" : "▶ Phát tiếp"}</button>
+      <button class="btn alt small" type="button" data-mact="clear">✕ Xoá</button>
+      <label class="mvol">Âm lượng <input type="range" min="0" max="100" value="${m.volume}" id="mvol"> <span id="mvoln">${m.volume}%</span></label>
+    </div>
+  </div>`;
+}
+$<HTMLFormElement>("musicform").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const url = $<HTMLInputElement>("musicurl").value.trim();
+  const r = await act("music", { url });
+  if (r.ok) toast(url ? "Đã bật nhạc sảnh chờ" : "Đã xoá nhạc sảnh chờ");
+});
+$("musicbox").addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>("[data-mact]");
+  if (!b || !S?.music) return;
+  if (b.dataset.mact === "mute") act("music", { muted: !S.music.muted });
+  if (b.dataset.mact === "play") act("music", { playing: !S.music.playing });
+  if (b.dataset.mact === "clear") { $<HTMLInputElement>("musicurl").value = ""; act("music", { clear: true }); }
+});
+let volT = 0;
+$("musicbox").addEventListener("input", (e) => {
+  const t = e.target as HTMLInputElement;
+  if (t.id !== "mvol") return;
+  const n = $("mvoln"); if (n) n.textContent = `${t.value}%`;
+  clearTimeout(volT);
+  volT = window.setTimeout(() => act("music", { volume: Number(t.value) }), 160);
+});
 
 // ---------------------------------------------------------------- jumps + settings
 function renderJumps() {
@@ -314,7 +372,7 @@ $<HTMLInputElement>("pv").addEventListener("change", (e) => {
 // ---------------------------------------------------------------- one click handler for every data-* button
 document.addEventListener("click", (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>("button");
-  if (!b || b.closest("#script") || b.closest("#who")) return;
+  if (!b || b.closest("#script") || b.closest("#who") || b.closest("#musicbox") || b.closest("#musicform")) return;
   const d = b.dataset;
   if (d.confirm && !confirm(d.confirm)) return;
   if (d.act === "pause") return act("pause", { on: d.on === "1" });
@@ -329,7 +387,9 @@ document.addEventListener("click", (e) => {
 });
 $("next").addEventListener("click", () => act("next"));
 $("pills").addEventListener("click", (e) => {
-  if (!(e.target as HTMLElement).closest(".pill.link")) return;
+  const el = e.target as HTMLElement;
+  if (el.closest(".pill.music") && S?.music?.videoId) { act("music", { muted: !S.music.muted }); return; }
+  if (!el.closest(".pill.link")) return;
   const url = prompt("Địa chỉ điện thoại sẽ mở khi quét QR (vd http://192.168.1.20:5180):", S?.joinUrl ?? "");
   if (url) act("joinUrl", { url });
 });
@@ -341,13 +401,13 @@ document.addEventListener("keydown", (e) => {
 });
 
 // ---------------------------------------------------------------- boot
-function renderAll() { renderPills(); renderShow(); renderSeats(); renderScript(); renderSettings(); renderLog(); }
+function renderAll() { renderPills(); renderShow(); renderMusic(); renderSeats(); renderScript(); renderSettings(); renderLog(); }
 function start() {
   localStorage.setItem("f38cinema.key", KEY);
   $<HTMLAnchorElement>("openscreen").href = `/screen?key=${encodeURIComponent(KEY)}`;
   renderJumps();
   connect({ role: "host", key: KEY }, {
-    state: (s) => { S = s; renderPills(); renderShow(); renderScript(); renderSeats(); },
+    state: (s) => { S = s; renderPills(); renderShow(); renderMusic(); renderScript(); renderSeats(); },
     roster: (r) => { roster = r; if (sel && !r.some((p: any) => p.id === sel)) sel = null; renderSeats(); renderPills(); },
     host: (h) => { H = h; renderPills(); renderSettings(); renderLog(); if (S) { renderSeats(); renderCtrl(); } },
     __denied: () => { $("gate").classList.remove("hidden"); },

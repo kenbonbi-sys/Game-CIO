@@ -182,6 +182,19 @@ async function synth(text) {
   show.changed("state", "host");
 }
 
+async function fetchYoutubeTitle(videoId) {
+  if (!videoId) return;
+  try {
+    const ac = new AbortController();
+    const t = setTimeout(() => ac.abort(), 4500);
+    const r = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${videoId}`)}&format=json`, { signal: ac.signal });
+    clearTimeout(t);
+    if (!r.ok) return;
+    const d = await r.json().catch(() => null);
+    if (d?.title) show.setMusic({ videoId, title: d.author_name ? `${d.title} · ${d.author_name}` : d.title });
+  } catch { /* offline or blocked: keep fallback label */ }
+}
+
 // ---------------------------------------------------------------- API
 const PHONE_ACTIONS = {
   name: (p, b) => show.setName(p, b.name),
@@ -218,6 +231,11 @@ const HOST_ACTIONS = {
   resetShow: () => (show.resetShow(), true),
   resetAll: () => (show.resetAll(), true),
   joinUrl: (b) => { const u = String(b.url ?? "").trim(); if (!/^https?:\/\//.test(u)) return false; joinUrl = u.replace(/\/+$/, ""); show.changed("state"); return true; },
+  music: (b) => {
+    const r = show.setMusic(b);
+    if (r?.ok && typeof b.url === "string" && r.videoId) fetchYoutubeTitle(r.videoId);
+    return r;
+  },
   reload: () => { show.onCmd({ cmd: "reload" }); return true; },
 };
 
@@ -231,6 +249,8 @@ const SCREEN_ACTIONS = {
     return true;
   },
   preload: (b) => { show.screen.preload = { done: Number(b.done) || 0, total: Number(b.total) || 0, bytes: Number(b.bytes) || 0, local: !!b.local || !!show.screen.preload?.local, armed: !!b.armed }; show.changed("host"); return true; },
+  musicError: (b) => { show.setMusic({ error: String(b.error ?? "") }); return true; },
+  musicTitle: (b) => { show.setMusic({ videoId: String(b.videoId ?? ""), title: String(b.title ?? "") }); return true; },
 };
 
 async function api(req, res, url) {
@@ -256,8 +276,9 @@ async function api(req, res, url) {
     const table = parts[1] === "host" ? HOST_ACTIONS : SCREEN_ACTIONS;
     const fn = table[parts[2]];
     if (!fn) return json(res, 404, { error: "?" });
-    const ok = fn(b);
-    return json(res, ok === false ? 409 : 200, { ok: ok !== false });
+    const resVal = fn(b);
+    if (resVal && typeof resVal === "object") return json(res, resVal.error ? 400 : 200, resVal);
+    return json(res, resVal === false ? 409 : 200, { ok: resVal !== false });
   }
   if (parts[1] === "info") return json(res, 200, { joinUrl, segments: Object.keys(SEGMENTS), voice: !!(ELEVEN_KEY && MC_VOICE) });
   json(res, 404, { error: "?" });

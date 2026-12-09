@@ -12,6 +12,7 @@
 </head>
 <body data-phase="lobby">
 <div id="stage">
+  <div id="ytwrap" aria-hidden="true"></div>
   <canvas id="gl"></canvas>
   <video id="film" playsinline preload="auto"></video>
   <canvas id="rewind" width="1920" height="1080"></canvas>
@@ -23,9 +24,11 @@
       <div class="scan">Quét mã để vào rạp</div>
       <ol class="steps"><li><b>1</b>Quét mã</li><li><b>2</b>Chọn đồ</li><li><b>3</b>Chọn ghế</li></ol>
     </div>
+    <div class="musicbar" id="musicbar"></div>
     <div class="dressing" id="dressing"></div>
   </section>
 
+  <div id="mcpop"></div>
   <div id="sub"></div>
   <section id="vote"></section>
   <section id="lesson"></section>
