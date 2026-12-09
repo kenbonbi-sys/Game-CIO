@@ -203,6 +203,8 @@ const HOST_ACTIONS = {
   extend: (b) => show.extendVote(Number(b.secs) || 15),
   winner: (b) => show.setWinner(String(b.key)),
   playWinner: () => show.playWinner(),
+  flashback: (b) => show.flashback(b.choice ? String(b.choice) : undefined),
+  finish: () => show.finish(),
   pause: (b) => show.setPaused(!!b.on),
   seek: (b) => { if (show.phase !== "film") return false; show.onCmd({ cmd: "seek", to: b.to, token: show.segToken }); return true; },
   setLine: (b) => show.setLineText(Number(b.i), b.text),

@@ -162,3 +162,25 @@ body {
 .gatebox { border: 5px solid var(--ink); border-radius: var(--r); overflow: hidden; box-shadow: 7px 7px 0 var(--ink); background: #111113; }
 .gatebox canvas { display: block; width: 100%; height: auto; }
 .gatecap { min-height: 3em; text-align: center; font: 800 1.25rem/1.35 var(--title); margin: 14px 6px 0; }
+
+/* ---------------- lesson + flashback on phone ---------------- */
+.lkick { display: inline-block; font: 800 .78rem var(--ui); letter-spacing: .1em; background: var(--b); border: 3px solid var(--ink); border-radius: 10px; padding: 2px 10px; margin-bottom: 8px; }
+.lquote { margin: 10px 0 12px; padding: 12px 14px; border-radius: 14px; background: var(--paper-2); border: 3px solid var(--ink); font: 800 1.15rem/1.35 var(--title); color: var(--ink); }
+.echips { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.echip { font: 800 .85rem var(--title); padding: 2px 11px; border-radius: 999px; border: 3px solid var(--ink); background: var(--paper-2); opacity: .5; }
+.echip.on { opacity: 1; background: var(--c); color: var(--paper); }
+.echip.cur { opacity: 1; background: var(--b); color: var(--ink); }
+.fbcard {
+  margin: -18px; padding: 22px 18px; border-radius: 17px; color: #f2f3f6;
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,.04) 0 2px, transparent 2px 5px), radial-gradient(ellipse at center, #2d2f36 0%, #141519 100%);
+  animation: fbshake .35s infinite alternate;
+}
+.fb-rew { display: inline-block; font: 800 .95rem ui-monospace, monospace; letter-spacing: .12em; padding: 4px 12px; border: 3px solid #f2f3f6; border-radius: 10px; margin-bottom: 10px; animation: fbblink .7s steps(2) infinite; }
+.fb-note { color: rgba(242,243,246,.78); font-size: .92rem; }
+@keyframes fbblink { 50% { opacity: .45; } }
+@keyframes fbshake { from { transform: translateX(-1px); } to { transform: translateX(1px); } }
+.opt.watched { border-style: dashed; }
+.opt .seen { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 8px; font: 800 .72rem var(--ui); background: var(--ink); color: var(--paper); vertical-align: middle; }
+.opt .seen.part { background: var(--wine); color: var(--b); }
+.end-lesson { text-align: left; padding: 8px 10px; border-radius: 12px; background: var(--paper-2); border: 2px solid var(--ink); font-size: .9rem; }
+.end-lesson b { display: inline-block; margin-right: 6px; padding: 0 7px; border-radius: 8px; background: var(--c); color: var(--paper); font-family: var(--title); }

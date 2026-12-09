@@ -1,7 +1,7 @@
 // Moderator dashboard: one big "go on" button for the whole show, plus every override (seats, script, votes, film).
 import { connect, post, serverNow, fontsReady, esc } from "../common/net";
 import { drawAvatar } from "../common/avatar";
-import { SEGMENTS, CHOICES, ROWS, COLS, SEAT_COUNT, seatLabel, PHASES } from "../../shared/show.js";
+import { SEGMENTS, ENDING_KEYS, CHOICES, ROWS, COLS, SEAT_COUNT, seatLabel, PHASES } from "../../shared/show.js";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 let KEY = new URLSearchParams(location.search).get("key") ?? localStorage.getItem("f38cinema.key") ?? "";
@@ -9,7 +9,10 @@ let S: any = null, H: any = null, roster: any[] = [];
 let sel: string | null = null; // selected player id
 let voiceOn = false;
 
-const PHASE_LABEL: Record<string, string> = { lobby: "Sảnh chờ", curtain: "Mở màn", mc: "MC", mcExit: "MC ra", film: "Chiếu phim", vote: "Bình chọn", result: "Kết quả", end: "Kết thúc" };
+const PHASE_LABEL: Record<string, string> = {
+  lobby: "Sảnh chờ", curtain: "Mở màn", mc: "MC", mcExit: "MC ra", film: "Chiếu phim",
+  vote: "Bình chọn", result: "Kết quả", lesson: "Bài học", flashback: "Flashback", end: "Kết thúc",
+};
 
 async function act(action: string, body: object = {}) {
   const r = await post(`/api/host/${action}?key=${encodeURIComponent(KEY)}`, body);
@@ -42,12 +45,21 @@ function nextLabel(): [string, boolean] {
     case "curtain": return ["⏭ Bỏ qua, gọi MC ra", true];
     case "mc": return S.mcLine >= S.mc.length - 1 ? ["⏭ MC rời sân khấu, chiếu phim", true] : [`⏭ Câu tiếp theo (${S.mcLine + 2}/${S.mc.length})`, true];
     case "mcExit": return ["⏭ Chiếu phim ngay", true];
-    case "film": return [(SEGMENTS as any)[S.seg]?.choice ? "⏭ Dừng đoạn này, mở bình chọn" : "⏭ Kết thúc phim", true];
+    case "film": return [(SEGMENTS as any)[S.seg]?.choice ? "⏭ Dừng đoạn này, mở bình chọn" : "⏭ Hết đoạn, hiện bài học", true];
     case "vote": return ["✓ Chốt bình chọn ngay", true];
     case "result": {
       const c = (CHOICES as any)[S.result.choice], o = c.options.find((x: any) => x.key === S.result.winner);
       return [`▶ Chiếu nhánh ${o.key}`, true];
     }
+    case "lesson": {
+      const rec = S.recommendedFlashback;
+      if (rec) {
+        const idx = Object.keys(CHOICES).indexOf(rec) + 1;
+        return [`⏪ Flashback: tua ngược về Lựa chọn ${idx}`, true];
+      }
+      return ["🏁 Kết thúc buổi chiếu", true];
+    }
+    case "flashback": return ["⏭ Bỏ qua tua ngược, mở bình chọn ngay", true];
     default: return ["Đã chiếu xong", false];
   }
 }
@@ -72,7 +84,16 @@ function renderShow() {
   if (S.phase === "film") now = `Đang chiếu: <b>${esc((SEGMENTS as any)[S.seg].label)}</b>${S.paused ? " · <b>TẠM DỪNG</b>" : ""}`;
   if (S.phase === "vote") now = `Bình chọn: <b>${esc((CHOICES as any)[S.vote.id].question)}</b>`;
   if (S.phase === "result") now = `Kết quả: <b>${S.result.winner}</b>${S.result.tie ? " (hoà, bốc thăm)" : ""}${S.result.forced ? " (MC chốt)" : ""}${S.settings.autoResult ? " · tự chiếu tiếp sau vài giây" : ""}`;
-  if (S.phase === "end") now = `Đã chiếu xong: <b>${esc((SEGMENTS as any)[S.ending]?.label ?? "")}</b> · ${S.path.map((k: string) => (SEGMENTS as any)[k].short).join(" › ")}`;
+  if (S.phase === "lesson") {
+    const seg = (SEGMENTS as any)[S.ending];
+    const vis = S.visitedEndings?.length ?? 0;
+    now = `Bài học (<b>${esc(seg?.short ?? "")}</b>): “${esc(seg?.lesson ?? "")}” · Đã xem <b>${vis}/${ENDING_KEYS.length}</b> kết thúc.`;
+  }
+  if (S.phase === "flashback" && S.flashback) {
+    const c = (CHOICES as any)[S.flashback.toChoice];
+    now = `⏪ Đang tua ngược màn hình xám về: <b>${esc(c?.question ?? S.flashback.toChoice)}</b>`;
+  }
+  if (S.phase === "end") now = `Đã chiếu xong: <b>${esc((SEGMENTS as any)[S.ending]?.label ?? "")}</b> · Đã xem ${S.visitedEndings?.length ?? 1}/${ENDING_KEYS.length} kết thúc`;
   $("now").innerHTML = now;
   renderCtrl();
 }
@@ -101,12 +122,22 @@ function renderCtrl() {
     const c = (CHOICES as any)[S.result.choice];
     html = `${tallyHtml(S.result.choice, S.result.tally, S.result.winner)}
       <div class="row wrap"><span class="sub">Đổi kết quả:</span>${c.options.map((o: any) => `<button class="btn alt small" data-win="${o.key}" ${o.key === S.result.winner ? "disabled" : ""}>${o.key}</button>`).join("")}</div>`;
+  } else if (ph === "lesson") {
+    const vis: string[] = S.visitedEndings ?? [];
+    const chips = ENDING_KEYS.map((k) => `<span class="echip${vis.includes(k) ? " seen" : ""}${k === S.ending ? " cur" : ""}">${vis.includes(k) ? "✓ " : ""}${k}</span>`).join("");
+    html = `<div class="line"><b>${esc((SEGMENTS as any)[S.ending]?.label ?? "")}:</b> “${esc((SEGMENTS as any)[S.ending]?.lesson ?? "")}”</div>
+      <div class="row wrap"><span class="sub">Đã xem (${vis.length}/${ENDING_KEYS.length}):</span>${chips}</div>
+      <div class="row wrap"><span class="sub">Tua ngược về:</span>
+        ${Object.entries(CHOICES).map(([id], k) => `<button class="btn alt small" data-flashback="${id}">⏪ Lựa chọn ${k + 1}</button>`).join("")}
+        <button class="btn teal small" data-act="finish">🏁 Kết thúc buổi chiếu</button></div>`;
+  } else if (ph === "flashback" && S.flashback) {
+    html = `<div class="line">⏪ Hiệu ứng tua ngược màn hình xám đang chạy (${S.flashback.chain.join(" → ")} → ${S.flashback.toSeg})…</div>`;
   } else if (ph === "end") {
-    html = `<div class="row wrap"><span class="sub">Xem nhánh khác:</span>
-      ${Object.entries(CHOICES).map(([id, c]: [string, any], k) => `<button class="btn alt small" data-vote="${id}">🗳 Mở lại lựa chọn ${k + 1}</button>`).join("")}
+    html = `<div class="row wrap"><span class="sub">Flashback xem nhánh khác:</span>
+      ${Object.entries(CHOICES).map(([id], k) => `<button class="btn alt small" data-flashback="${id}">⏪ Flashback lựa chọn ${k + 1}</button>`).join("")}
       <button class="btn alt small" data-act="resetShow" data-confirm="Đưa buổi chiếu về sảnh chờ? Phiếu bầu xoá, người chơi và ghế giữ nguyên.">⟲ Về sảnh chờ</button></div>`;
   }
-  const key = `${ph}|${S.mcLine}|${S.paused}|${JSON.stringify(S.vote?.tally)}|${S.vote?.count}|${JSON.stringify(S.result)}|${S.mc[S.mcLine]?.text}`;
+  const key = `${ph}|${S.mcLine}|${S.paused}|${S.ending}|${(S.visitedEndings ?? []).join(",")}|${JSON.stringify(S.vote?.tally)}|${S.vote?.count}|${JSON.stringify(S.result)}|${S.mc[S.mcLine]?.text}`;
   if (key !== ctrlKey) { ctrlKey = key; el.innerHTML = html; }
   tick();
 }
@@ -129,6 +160,7 @@ setInterval(tick, 250);
 // ---------------------------------------------------------------- jumps + settings
 function renderJumps() {
   $("jumps").innerHTML = Object.entries(SEGMENTS).map(([k, s]: [string, any]) => `<button class="btn alt small" data-play="${k}">▶ ${esc(s.short)}</button>`).join("")
+    + Object.entries(CHOICES).map(([id], k) => `<button class="btn alt small" data-flashback="${id}">⏪ Flashback ${k + 1}</button>`).join("")
     + Object.entries(CHOICES).map(([id], k) => `<button class="btn alt small" data-vote="${id}">🗳 Lựa chọn ${k + 1}</button>`).join("")
     + `<button class="btn alt small" data-line="0">🎤 MC từ câu 1</button>`;
 }
@@ -144,6 +176,7 @@ function renderSettings() {
     Object.entries(CHOICES).map(([id, c]: [string, any], k) => `<label>Lựa chọn ${k + 1} · <input type="number" min="5" max="600" data-secs="${id}" value="${st.voteSecs[id]}"> giây <span class="sub">${esc(c.question)}</span></label>`).join("")
     + cb("autoMc", "MC tự chuyển câu khi nói xong")
     + cb("autoResult", "Tự chiếu nhánh thắng sau khi hiện kết quả")
+    + cb("autoFlashback", "Tự tua ngược Flashback sau khi hiện bài học (6 giây)")
     + cb("earlyClose", "Ai cũng chọn rồi thì rút đồng hồ còn vài giây")
     + cb("reactInFilm", "Cho thả cảm xúc bay lên cả khi đang chiếu phim");
 }
@@ -290,6 +323,7 @@ document.addEventListener("click", (e) => {
   if (d.seek) return act("seek", { to: d.seek === "restart" || d.seek === "end" ? d.seek : Number(d.seek) });
   if (d.win) return act("winner", { key: d.win });
   if (d.play) { if (S.phase === "film" && !confirm(`Bỏ đoạn đang chiếu, chiếu “${(SEGMENTS as any)[d.play].label}”?`)) return; return act("play", { seg: d.play }); }
+  if (d.flashback) return act("flashback", { choice: d.flashback });
   if (d.vote) return act("openVote", { choice: d.vote });
   if (d.line) return act("line", { i: Number(d.line) });
 });

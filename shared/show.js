@@ -3,14 +3,31 @@
 
 /** One MP4 per segment (public/film). `choice` = the vote shown when the segment ends; no choice = an ending. */
 export const SEGMENTS = {
-  common: { file: "F38-Common.mp4", label: "Phần chung", short: "Phần chung", choice: "c1" },
-  A: { file: "F38-A.mp4", label: "Nhánh A", short: "A", choice: "c2" },
-  A1: { file: "F38-A1.mp4", label: "Kết thúc A1 – Chiến tranh lạnh", short: "A1" },
-  A2: { file: "F38-A2.mp4", label: "Kết thúc A2 – Xoay chuyển giữa chừng", short: "A2" },
-  B: { file: "F38-B.mp4", label: "Kết thúc B – Lời nói sau lưng", short: "B" },
-  C: { file: "F38-C.mp4", label: "Kết thúc C – Cùng một phía", short: "C" },
+  common: { file: "F38-Common.mp4", label: "Phần chung", short: "Phần chung", choice: "c1", timeline: ["THỨ HAI, 9:30", "THỨ NĂM, 16:00", "THỨ NĂM, 16:45"] },
+  A: { file: "F38-A.mp4", label: "Nhánh A", short: "A", choice: "c2", parentChoice: "c1", timeline: ["THỨ NĂM, 16:45", "LỰA CHỌN A"] },
+  A1: {
+    file: "F38-A1.mp4", label: "Kết thúc A1 – Chiến tranh lạnh", short: "A1", parentChoice: "c2",
+    lesson: "Không ai nói dối. Nhưng cũng không ai lắng nghe.",
+    timeline: ["LỰA CHỌN A1", "THỨ SÁU, 10:00", "1 THÁNG SAU"],
+  },
+  A2: {
+    file: "F38-A2.mp4", label: "Kết thúc A2 – Xoay chuyển giữa chừng", short: "A2", parentChoice: "c2",
+    lesson: "Cơn giận của người khác không quyết định cách mình đáp lại.",
+    timeline: ["LỰA CHỌN A2", "THỨ SÁU, 10:00"],
+  },
+  B: {
+    file: "F38-B.mp4", label: "Kết thúc B – Lời nói sau lưng", short: "B", parentChoice: "c1",
+    lesson: "Im lặng không phải lúc nào cũng là bình yên.",
+    timeline: ["LỰA CHỌN B", "THỨ SÁU, 10:00", "1 THÁNG SAU"],
+  },
+  C: {
+    file: "F38-C.mp4", label: "Kết thúc C – Cùng một phía", short: "C", parentChoice: "c1",
+    lesson: "Cùng một sự cố. Khác nhau ở 10 phút đầu tiên.",
+    timeline: ["LỰA CHỌN C", "THỨ SÁU, 10:00", "1 THÁNG SAU"],
+  },
 };
 export const FIRST_SEGMENT = "common";
+export const ENDING_KEYS = Object.keys(SEGMENTS).filter((k) => !SEGMENTS[k].choice);
 
 /**
  * The two choice screens, word for word as they are drawn into the last frame of the video (overlays.tsx in the
@@ -51,7 +68,7 @@ export const SEAT_COUNT = ROWS.length * COLS;
 export const seatLabel = (id) => (id == null || id < 0 ? "" : `${ROWS[Math.floor(id / COLS)]}${(id % COLS) + 1}`);
 
 /** Order of the show. The moderator moves it forward; some steps also end by themselves (see TIMING). */
-export const PHASES = ["lobby", "curtain", "mc", "mcExit", "film", "vote", "result", "end"];
+export const PHASES = ["lobby", "curtain", "mc", "mcExit", "film", "vote", "result", "lesson", "flashback", "end"];
 
 /** Seconds. The server uses these to move on by itself; the projector uses the same numbers to animate. */
 export const TIMING = {
@@ -60,8 +77,10 @@ export const TIMING = {
   mcIn: 4.0, // the MC opens the left wing door (exit sign), steps out and walks to their mark; the door closes behind
   lineGap: 0.45, // pause between two MC lines when they run by themselves
   mcOut: 3.4, // the MC walks back through the same door, which closes after them
-  push: 2.4, // camera pushes into the screen, the film fades in
+  push: 2.5, // camera pushes into the screen, the film fades in
   result: 5.0, // the winning card is held this long before the next segment starts
+  lessonHold: 6.0, // when autoFlashback is enabled, hold the lesson card this long before rewinding
+  flashback: 4.2, // grayscale time-rewind animation before landing back on the choice screen
   allVotedGrace: 4, // when every seated person has voted, the countdown drops to this many seconds
 };
 

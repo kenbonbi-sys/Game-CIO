@@ -83,9 +83,78 @@ test("the whole show runs by itself once started", () => {
   assert.equal(show.phase, "film");
   assert.equal(show.seg, "C");
   show.segmentEnded(show.segToken);
-  assert.equal(show.phase, "end");
+  assert.equal(show.phase, "lesson");
   assert.equal(show.ending, "C");
   assert.deepEqual(show.path, ["common", "C"]);
+  assert.deepEqual(show.visitedEndings, ["C"]);
+  assert.equal(show.recommendedFlashback(), "c1");
+  // big button from lesson launches flashback rewind back to choice 1
+  assert.ok(show.next());
+  assert.equal(show.phase, "flashback");
+  assert.equal(show.flashbackState.toChoice, "c1");
+  assert.deepEqual(show.flashbackState.chain, ["C"]);
+  tick(TIMING.flashback * 1000 + 10);
+  assert.equal(show.phase, "vote");
+  assert.equal(show.vote.id, "c1");
+  assert.equal(show.optionStatus().c1.C, "done");
+  assert.equal(show.optionStatus().c1.A, null);
+  // finish wraps up the show
+  assert.ok(show.finish());
+  assert.equal(show.phase, "end");
+});
+
+test("flashback smart recommendation walks A1 -> c2 -> A2 -> c1 -> end", () => {
+  const { show, tick } = rig();
+  show.playSegment("A");
+  show.playSegment("A1");
+  show.segmentEnded(show.segToken);
+  assert.equal(show.phase, "lesson");
+  assert.equal(show.recommendedFlashback(), "c2");
+  assert.equal(show.optionStatus().c1.A, "partial");
+  assert.equal(show.optionStatus().c2.A1, "done");
+  assert.equal(show.optionStatus().c2.A2, null);
+
+  // flashback to c2 rewinds A1
+  assert.ok(show.next());
+  assert.equal(show.phase, "flashback");
+  assert.equal(show.flashbackState.toChoice, "c2");
+  assert.deepEqual(show.flashbackState.chain, ["A1"]);
+  tick(TIMING.flashback * 1000 + 10);
+  assert.equal(show.phase, "vote");
+  assert.equal(show.vote.id, "c2");
+
+  // finish A2: now both A1 and A2 are done, so recommended flashback jumps back to c1 through [A2, A]
+  show.playSegment("A2");
+  show.segmentEnded(show.segToken);
+  assert.equal(show.phase, "lesson");
+  assert.equal(show.optionStatus().c1.A, "done");
+  assert.equal(show.recommendedFlashback(), "c1");
+  assert.ok(show.next());
+  assert.equal(show.phase, "flashback");
+  assert.equal(show.flashbackState.toChoice, "c1");
+  assert.deepEqual(show.flashbackState.chain, ["A2", "A"]);
+
+  // after watching B and C as well, all 4 endings are visited so next() ends the show
+  show.playSegment("B");
+  show.segmentEnded(show.segToken);
+  show.playSegment("C");
+  show.segmentEnded(show.segToken);
+  assert.equal(show.recommendedFlashback(), null);
+  assert.ok(show.next());
+  assert.equal(show.phase, "end");
+});
+
+test("autoFlashback automatically rewinds after lessonHold", () => {
+  const { show, tick } = rig();
+  show.setSetting("autoFlashback", true);
+  show.playSegment("B");
+  show.segmentEnded(show.segToken);
+  assert.equal(show.phase, "lesson");
+  tick(TIMING.lessonHold * 1000 + 10);
+  assert.equal(show.phase, "flashback");
+  assert.equal(show.flashbackState.toChoice, "c1");
+  tick(TIMING.flashback * 1000 + 10);
+  assert.equal(show.phase, "vote");
 });
 
 test("a line nobody reports still moves on", () => {

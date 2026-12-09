@@ -7,7 +7,7 @@ import {
   cleanLook, randomLook, genderDefaults, GENDERS, SKIN_TONES, HAIR_STYLES, HAIR_COLORS, TOPS, TOP_COLORS, BOTTOMS, BOTTOM_COLORS, SHOE_COLORS,
   BUILDS, ACCESSORIES, FACES, HEAD_SHAPES,
 } from "../../shared/looks.js";
-import { SEGMENTS, CHOICES, ROWS, COLS, seatLabel, REACTIONS } from "../../shared/show.js";
+import { SEGMENTS, ENDING_KEYS, CHOICES, ROWS, COLS, seatLabel, REACTIONS } from "../../shared/show.js";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const STORE = "f38cinema.v1";
@@ -96,8 +96,10 @@ function startStream() {
   stream = connect({ role: "phone", id: saved.id!, token: saved.token! }, {
     state: (s) => {
       const voteOpened = s.phase === "vote" && (!S || S.phase !== "vote" || S.vote?.id !== s.vote?.id);
+      const fbOpened = s.phase === "flashback" && (!S || S.phase !== "flashback");
       S = s;
       if (voteOpened) navigator.vibrate?.([90, 60, 90]);
+      if (fbOpened) navigator.vibrate?.([30, 45, 30, 45, 65]);
       if (view === "main") renderMain();
     },
     roster: (r) => { roster = r; if (view === "seats") renderSeats(); if (view === "main") renderHeader(); },
@@ -268,14 +270,40 @@ function renderMain() {
       <p>${mine ? (mine === r.winner ? `Bạn chọn <b>${mine}</b> · cùng số đông 🎯` : `Bạn chọn <b>${mine}</b> · lần này bạn thuộc phe thiểu số`) : "Bạn chưa kịp chọn lần này."}</p>`;
     return;
   }
+  if (ph === "lesson" && S.ending) {
+    const seg = (SEGMENTS as any)[S.ending];
+    const vis: string[] = S.visitedEndings ?? [];
+    const chips = ENDING_KEYS.map((k) => `<span class="echip${vis.includes(k) ? " on" : ""}${k === S.ending ? " cur" : ""}">${vis.includes(k) ? "✓ " : ""}${esc(k)}</span>`).join("");
+    card.innerHTML = `<div class="lkick">BÀI HỌC · ${esc(seg?.short ?? "")}</div>
+      <h2>${esc(seg?.label ?? "")}</h2>
+      <blockquote class="lquote">“${esc(seg?.lesson ?? "")}”</blockquote>
+      <div class="echips">${chips}</div>
+      <p>${S.recommendedFlashback ? "Sắp tua ngược thời gian để thử lựa chọn khác — thả cảm xúc bên dưới nhé!" : `Đã khám phá trọn vẹn ${ENDING_KEYS.length}/${ENDING_KEYS.length} kết thúc!`}</p>`;
+    return;
+  }
+  if (ph === "flashback" && S.flashback) {
+    const c = (CHOICES as any)[S.flashback.toChoice];
+    card.innerHTML = `<div class="fbcard">
+      <div class="fb-rew">◀◀ REW · FLASHBACK</div>
+      <h2>Đang tua ngược thời gian…</h2>
+      <p>Quay về: <b>${esc(c?.question ?? "Khoảnh khắc quyết định")}</b></p>
+      <p class="fb-note">Chuẩn bị bình chọn lựa chọn khác ngay trên điện thoại nhé!</p>
+    </div>`;
+    return;
+  }
   if (ph === "end") {
     const seg = (SEGMENTS as any)[S.ending];
+    const vis: string[] = S.visitedEndings ?? (S.ending ? [S.ending] : []);
+    const lessons = vis.map((k) => {
+      const s = (SEGMENTS as any)[k];
+      return `<p class="end-lesson"><b>${esc(k)}</b> ${esc(s?.lesson ?? s?.label ?? "")}</p>`;
+    }).join("");
     const lines = S.history.map((h: any) => {
       const c = (CHOICES as any)[h.choice], mine = me.ballots?.[h.choice];
       return `<p><b>${esc(c.question)}</b><br>Cả rạp: <b>${h.winner}</b> · Bạn: <b>${mine ?? "—"}</b>${mine && mine === h.winner ? " 🎯" : ""}</p>`;
     }).join("");
-    card.innerHTML = `<h2>Kết thúc</h2><p><b>${esc(seg?.label ?? "")}</b></p>
-      <div class="pathchips">${S.path.map((k: string) => `<span>${esc((SEGMENTS as any)[k].short)}</span>`).join("›")}</div>${lines}
+    card.innerHTML = `<h2>Kết thúc</h2><p><b>${vis.length > 1 ? `Đã khám phá ${vis.length}/${ENDING_KEYS.length} kết thúc` : esc(seg?.label ?? "")}</b></p>
+      <div class="pathchips">${S.path.map((k: string) => `<span>${esc((SEGMENTS as any)[k].short)}</span>`).join("›")}</div>${lessons}${lines}
       <p>Cảm ơn bạn đã cùng xem! ❤️</p>`;
     return;
   }
@@ -298,12 +326,17 @@ const optBadge = (c: any, key: string) => {
 function buildVote() {
   const v = S.vote, c = (CHOICES as any)[v.id], vb = $("votebox");
   const mine = me.ballots?.[v.id];
-  const tag = `${v.id}|${mine ?? ""}|${v.closed}`;
+  const optSt = S.optionStatus?.[v.id] ?? {};
+  const tag = `${v.id}|${mine ?? ""}|${v.closed}|${JSON.stringify(optSt)}`;
   if (voteBuilt !== tag) {
     voteBuilt = tag;
     vb.innerHTML = `<div class="vq">${esc(c.question)}</div>
       <div class="vtime"><span class="track"><i id="vt"></i></span><b id="vs"></b></div>
-      ${c.options.map((o: any) => `<button type="button" class="opt${mine === o.key ? " on" : mine ? " dim" : ""}" data-k="${o.key}"><span class="k" style="background:${o.color}">${o.key}</span><span class="t">${esc(o.text)}</span></button>`).join("")}
+      ${c.options.map((o: any) => {
+        const st = optSt[o.key];
+        const seen = st === "done" ? `<span class="seen">✓ Đã xem</span>` : st === "partial" ? `<span class="seen part">◐ 1/2</span>` : "";
+        return `<button type="button" class="opt${mine === o.key ? " on" : mine ? " dim" : ""}${st === "done" ? " watched" : ""}" data-k="${o.key}"><span class="k" style="background:${o.color}">${o.key}</span><span class="t">${esc(o.text)}${seen}</span></button>`;
+      }).join("")}
       <p class="vnote">${mine ? `Đã chọn <b>${mine}</b>. Đổi ý thì chạm lựa chọn khác trước khi hết giờ.` : "Chạm để chọn. Mỗi người một phiếu."}</p>`;
   }
   tickVote();
