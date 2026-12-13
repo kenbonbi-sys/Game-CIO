@@ -257,3 +257,26 @@ test("lobby music supports YouTube link, mute/unmute, pause, volume and clear", 
   assert.equal(show.music.videoId, "");
   assert.equal(show.music.playing, false);
 });
+
+test("wipeAll forgets everything, like a fresh server", () => {
+  const kicked = [];
+  const show = new Show({ setTimer: () => null, clearTimer: () => {}, onKick: (id, wipe) => kicked.push([id, wipe]) });
+  const [a, b] = online(show, 2);
+  show.takeSeat(a, 3);
+  show.setSetting("autoMc", false);
+  show.setLineText(0, "Câu đã sửa");
+  show.liveAudio.set("Câu đã sửa", "/live-audio/x.mp3");
+  show.setMusic({ url: "https://youtu.be/dQw4w9WgXcQ" });
+  show.start();
+
+  show.wipeAll();
+  assert.deepEqual(kicked, [[a.id, true], [b.id, true]]);
+  assert.equal(show.players.size, 0);
+  assert.ok(show.seats.every((s) => s === null));
+  assert.equal(show.phase, "lobby");
+  assert.equal(show.settings.autoMc, true);
+  assert.deepEqual(show.mc, MC_LINES.map((l) => ({ ...l })));
+  assert.equal(show.liveAudio.size, 0);
+  assert.equal(show.music.url, "");
+  assert.equal(show.log.length, 1);
+});

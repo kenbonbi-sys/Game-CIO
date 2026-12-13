@@ -377,6 +377,7 @@ document.addEventListener("click", (e) => {
   if (d.confirm && !confirm(d.confirm)) return;
   if (d.act === "pause") return act("pause", { on: d.on === "1" });
   if (d.act === "extend") return act("extend", { secs: Number(d.secs) });
+  if (d.act === "wipeAll") $<HTMLInputElement>("musicurl").value = "";
   if (d.act) return act(d.act);
   if (d.seek) return act("seek", { to: d.seek === "restart" || d.seek === "end" ? d.seek : Number(d.seek) });
   if (d.win) return act("winner", { key: d.win });

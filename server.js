@@ -59,7 +59,7 @@ const show = new Show({
   onChange: (what) => dirty.add(what),
   onCmd: (cmd) => each((c) => send(c, "cmd", cmd), (c) => c.role === "screen"),
   onReact: (r) => each((c) => send(c, "react", r), isStaff),
-  onKick: (id) => each((c) => { send(c, "kicked", {}); c.res.end(); clients.delete(c); }, (c) => c.pid === id),
+  onKick: (id, wipe) => each((c) => { send(c, "kicked", { wipe: !!wipe }); c.res.end(); clients.delete(c); }, (c) => c.pid === id),
   audioFor: (id) => existsSync(join(pub, "audio", `mc-${id}.mp3`)),
 });
 
@@ -230,6 +230,7 @@ const HOST_ACTIONS = {
   rename: (b) => show.rename(String(b.id), b.name),
   resetShow: () => (show.resetShow(), true),
   resetAll: () => (show.resetAll(), true),
+  wipeAll: () => { show.wipeAll(); liveFiles.clear(); return true; },
   joinUrl: (b) => { const u = String(b.url ?? "").trim(); if (!/^https?:\/\//.test(u)) return false; joinUrl = u.replace(/\/+$/, ""); show.changed("state"); return true; },
   music: (b) => {
     const r = show.setMusic(b);

@@ -111,7 +111,12 @@ function startStream() {
       if (view === "seats") renderSeats();
       if (view === "main") renderMain();
     },
-    kicked: () => { stream?.close(); saved.id = saved.token = undefined; save(); show("gone"); },
+    kicked: (d: { wipe?: boolean }) => {
+      stream?.close();
+      if (d?.wipe) { for (const k of Object.keys(saved) as (keyof Saved)[]) delete saved[k]; } else saved.id = saved.token = undefined;
+      save();
+      show("gone");
+    },
     __denied: () => { stream?.close(); rejoin(); },
   }, (up) => $("net").classList.toggle("on", !up));
 }
