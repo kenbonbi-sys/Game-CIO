@@ -3,22 +3,197 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
-<meta name="theme-color" content="#14121a">
+<meta name="theme-color" content="#ffffff">
 <title>38% · Vào rạp</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@500;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/theme.css">
 <link rel="stylesheet" href="/css/phone.css">
 </head>
-<body>
+<body data-mode="browse">
 <div class="valance" aria-hidden="true"></div>
 <main id="app">
 
-  <!-- 1. wardrobe: the first thing a scan opens -->
+  <!-- 0a. home: the first screen after scanning the QR code (single featured movie card) -->
+  <section id="v-home" class="view">
+    <div class="home-banner" aria-hidden="true">
+      <div class="home-banner-art"></div>
+      <div class="home-banner-fade"></div>
+      <div class="home-brand">
+        <span class="home-brand-dot"></span>
+        <span>CIO TEAM DAY · RẠP 38%</span>
+      </div>
+    </div>
+
+    <div class="home-body">
+      <div class="home-sec-head">
+        <h1>Phim nổi bật</h1>
+        <span class="home-open-pill"><i></i>Đang mở cửa</span>
+      </div>
+
+      <div class="home-stage">
+        <button type="button" class="home-card" id="home-movie-card" aria-label="Xem thông tin phim 38%">
+          <div class="home-poster-wrap">
+            <img class="home-poster" src="/img/poster-vertical.jpg" alt="Poster phim 38%">
+            <div class="home-badges">
+              <span class="b-sneak">🎟 SUẤT ĐẶC BIỆT</span>
+              <span class="b-age">13+</span>
+            </div>
+            <span class="home-rank" aria-hidden="true">1</span>
+            <div class="home-poster-sheen" aria-hidden="true"></div>
+          </div>
+          <div class="home-caption">
+            <div class="home-title">38% — Phim Tương Tác</div>
+            <div class="home-genre">Tâm lý, Công sở, Tương tác</div>
+            <div class="home-tap-hint">★ 9.8 · 4 kết thúc · Xem chi tiết →</div>
+          </div>
+        </button>
+      </div>
+
+      <div class="home-live-foot">
+        <span class="home-live-chip" id="home-live-seats">Phòng 01 · Còn 25/25 ghế trống</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 0b. detail: movie info, synopsis, cast & crew, stills/trailer, discussions & news, "Mua vé" CTA -->
+  <section id="v-detail" class="view">
+    <header class="d-topbar">
+      <button type="button" class="d-icon-btn" id="d-back" aria-label="Quay lại trang chủ">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div class="d-topbar-title">Thông tin phim</div>
+      <button type="button" class="d-home-pill" id="d-home-btn" aria-label="Về trang chủ">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></svg>
+      </button>
+    </header>
+
+    <div class="d-section d-hero">
+      <div class="d-hero-top">
+        <button type="button" class="d-poster-box" id="d-poster-thumb" aria-label="Xem trích đoạn phim 38%">
+          <img src="/img/poster-vertical.jpg" alt="Poster 38%">
+          <span class="d-poster-tag">SUẤT ĐẶC BIỆT</span>
+        </button>
+        <div class="d-hero-info">
+          <h1 class="d-title">38%</h1>
+          <div class="d-genre">Tâm lý, Công sở, Tương tác</div>
+          <div class="d-age-row">
+            <span class="b-age sm">13+</span>
+            <p>Phim tình huống công sở · Tương tác trực tiếp dành cho khán giả CIO Team Day</p>
+          </div>
+          <div class="d-hero-btns">
+            <button type="button" class="d-outline-btn" id="d-want"><span class="ico">♡</span><span>Muốn xem</span></button>
+            <button type="button" class="d-outline-btn" id="d-trailer"><span class="ico">▶</span><span>Trailer</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-meta-strip">
+        <div class="d-meta-col"><small>Ngày khởi chiếu</small><b id="d-release">Hôm nay</b></div>
+        <div class="d-meta-col"><small>Thời lượng</small><b>~10 phút</b></div>
+        <div class="d-meta-col"><small>Ngôn ngữ</small><b>Phụ đề Việt</b></div>
+      </div>
+
+      <div class="d-premiere-card">
+        <div class="d-prem-left">
+          <img src="/img/poster.jpg" alt="" class="d-prem-ico">
+          <div>
+            <div class="d-prem-title">Suất chiếu đặc biệt · Phòng 01</div>
+            <div class="d-prem-sub">CIO Team Day · Sảnh chờ đang mở</div>
+          </div>
+        </div>
+        <div class="d-prem-tiles">
+          <div class="d-tile"><b id="d-stat-room">01</b><span>Phòng</span></div>
+          <div class="d-tile"><b id="d-stat-joined">00</b><span>Đã vào</span></div>
+          <div class="d-tile"><b id="d-stat-free">25</b><span>Trống</span></div>
+        </div>
+      </div>
+
+      <div class="d-rating-card">
+        <div class="d-rating-head"><span class="d-rating-badge">★</span><span>CIO Cinema Rating</span></div>
+        <div class="d-rating-num"><b id="d-want-count">1.240</b> <span>người muốn xem</span></div>
+        <div class="d-rating-people">
+          <div class="d-av-stack" id="d-want-avatars"></div>
+          <span>và đồng đội CIO muốn xem</span>
+        </div>
+      </div>
+
+      <div class="d-perks">
+        <div class="d-perk p1">
+          <span class="d-perk-kicker">TƯƠNG TÁC TRỰC TIẾP</span>
+          <b>4 kết thúc khác nhau</b>
+          <small>Cả rạp bình chọn ngay trên điện thoại</small>
+        </div>
+        <div class="d-perk p2">
+          <span class="d-perk-kicker">QUÀ ĐỘC QUYỀN</span>
+          <b>In vé &amp; Nhân vật 3D</b>
+          <small>Tự phối đồ &amp; ngồi vào rạp Phòng 01</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-gap"></div>
+
+    <section class="d-section">
+      <h2 class="d-sec-title">Nội dung phim</h2>
+      <div class="d-synopsis" id="d-synopsis"></div>
+    </section>
+
+    <div class="d-gap"></div>
+
+    <section class="d-section">
+      <h2 class="d-sec-title">Diễn viên và Đoàn làm phim</h2>
+      <div class="d-hscroll cast-list" id="d-cast"></div>
+    </section>
+
+    <div class="d-gap"></div>
+
+    <section class="d-section">
+      <h2 class="d-sec-title">Hình ảnh và Video</h2>
+      <div class="d-hscroll media-list" id="d-media"></div>
+    </section>
+
+    <div class="d-gap"></div>
+
+    <section class="d-section d-comm-sec">
+      <div class="d-comm-head">
+        <h2 class="d-sec-title">Thảo luận và tin tức phim <span id="d-comm-count"></span></h2>
+        <button type="button" class="d-link-btn" id="d-see-all">Xem tất cả</button>
+      </div>
+
+      <div class="d-cfilters">
+        <button type="button" class="d-cf on" data-cfilter="all">Tất cả</button>
+        <button type="button" class="d-cf" data-cfilter="discuss">Thảo luận</button>
+        <button type="button" class="d-cf" data-cfilter="news">Tin tức phim</button>
+      </div>
+
+      <form class="d-compose" id="d-compose">
+        <span class="d-compose-av">BẠN</span>
+        <input id="d-compose-input" type="text" maxlength="200" placeholder="Đặt câu hỏi hoặc chia sẻ cảm nghĩ..." autocomplete="off">
+        <button type="submit" class="d-compose-send">Đăng</button>
+      </form>
+
+      <div class="d-posts" id="d-posts"></div>
+      <div class="d-news" id="d-news"></div>
+    </section>
+
+    <div class="d-sticky">
+      <div class="d-sticky-note">✨ Tạo nhân vật đại diện &amp; in vé kỷ niệm riêng cho bạn tại Phòng 01</div>
+      <button type="button" class="d-buy-btn" id="d-buy">Mua vé</button>
+    </div>
+  </section>
+
+  <!-- 1. wardrobe: customize character (opened right after clicking "Mua vé") -->
   <section id="v-wardrobe" class="view">
-    <header class="bar"><div class="h">Phòng thay đồ</div><button class="btn alt small" id="dice" type="button">🎲 Ngẫu nhiên</button></header>
-    <p class="welcome" id="welcome">Chào mừng tới rạp <b>38%</b>! Chuẩn bị nhân vật của bạn trước khi lấy vé nhé.</p>
+    <header class="bar">
+      <div class="bar-l">
+        <button class="btn alt small" id="wback" type="button" aria-label="Quay lại thông tin phim">←</button>
+        <div class="h">Phòng thay đồ</div>
+      </div>
+      <button class="btn alt small" id="dice" type="button">🎲 Ngẫu nhiên</button>
+    </header>
+    <p class="welcome" id="welcome">Chào mừng tới rạp <b>38%</b>! Tùy chỉnh nhân vật của bạn trước khi in vé nhé.</p>
     <div class="seg" id="gender" role="radiogroup" aria-label="Giới tính"></div>
     <div class="mirror"><canvas id="me" width="600" height="840"></canvas><div class="spot"></div></div>
     <nav class="tabs" id="tabs"></nav>
@@ -63,6 +238,65 @@
     </form>
   </section>
 
+  <!-- 2b. printing: slow physical ticket dispensing animation out of a cinema printer slot -->
+  <section id="v-printing" class="view">
+    <div class="print-stage">
+      <div class="print-machine" id="pmachine">
+        <div class="pm-top">
+          <div class="pm-title"><span class="pm-led" id="pled"></span>MÁY IN VÉ · RẠP 38%</div>
+          <div class="pm-pct" id="ppct">0%</div>
+        </div>
+        <div class="pm-screen">
+          <div class="pm-status" id="pstatus">Khởi động máy in vé…</div>
+          <div class="pm-track"><i id="pbar"></i></div>
+        </div>
+        <div class="pm-slot-wrap">
+          <div class="pm-slot">
+            <div class="pm-teeth" aria-hidden="true"></div>
+            <div class="pm-glow" aria-hidden="true"></div>
+            <div class="pm-cut" id="pcut" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="print-chute" id="pchute">
+        <div class="ticket print-ticket" id="pticket">
+          <div class="t-main">
+            <div class="t-banner"><span class="star">★</span>VÉ XEM PHIM · CIO TEAM DAY<span class="star">★</span></div>
+            <div class="t-hero"><svg class="t-orn" viewBox="0 0 60 40" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20H50"/><path d="M50 20c6-2 8-10 2-13-5-2-9 3-5 6 2 1.5 4 0 3.5-2"/><path d="M50 20c6 2 8 10 2 13-5 2-9-3-5-6 2-1.5 4 0 3.5 2"/><path d="M33 20c-2-6-10-7-11-2"/><path d="M33 20c-2 6-10 7-11 2"/></g><polygon points="1,20 6,16 11,20 6,24"/></svg><div class="t-title" data-t="38%">38%</div><svg class="t-orn r" viewBox="0 0 60 40" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20H50"/><path d="M50 20c6-2 8-10 2-13-5-2-9 3-5 6 2 1.5 4 0 3.5-2"/><path d="M50 20c6 2 8 10 2 13-5 2-9-3-5-6 2-1.5 4 0 3.5 2"/><path d="M33 20c-2-6-10-7-11-2"/><path d="M33 20c-2 6-10 7-11 2"/></g><polygon points="1,20 6,16 11,20 6,24"/></svg></div>
+            <div class="t-ribbon">
+              <svg viewBox="0 0 320 56" preserveAspectRatio="none" aria-hidden="true">
+                <polygon class="tail" points="2,16 44,16 44,52 2,52 16,34"/><polygon class="tail" points="318,10 276,10 276,46 318,46 304,28"/>
+                <polygon class="fold" points="30,46 44,52 44,46"/><polygon class="fold" points="290,40 276,46 276,40"/>
+                <rect class="band" x="30" y="5" width="260" height="41"/><rect class="line" x="35" y="10" width="250" height="31"/>
+              </svg>
+              <span><svg class="clap" viewBox="0 0 24 20" aria-hidden="true"><rect x="2" y="8" width="20" height="11" rx="1.5"/><path d="M2 3.2 20.6 0l.9 4.6L2.9 7.8z"/><path class="cut" d="M6 2.5l2.6 4M11 1.6l2.6 4M16 .8l2.6 4"/></svg>PHIM TÌNH HUỐNG TƯƠNG TÁC<svg class="clap" viewBox="0 0 24 20" aria-hidden="true"><rect x="2" y="8" width="20" height="11" rx="1.5"/><path d="M2 3.2 20.6 0l.9 4.6L2.9 7.8z"/><path class="cut" d="M6 2.5l2.6 4M11 1.6l2.6 4M16 .8l2.6 4"/></svg></span>
+            </div>
+            <div class="t-info">
+              <div class="t-face"><canvas id="pface" width="150" height="160"></canvas></div>
+              <div class="t-cell t-who"><small>KHÁN GIẢ <svg class="tk" viewBox="0 0 24 16" aria-hidden="true"><path d="M2 2h20v4a2 2 0 0 0 0 4v4H2v-4a2 2 0 0 0 0-4z"/><path d="M15 2v12" stroke-dasharray="2 2"/></svg></small><b id="pname"></b></div>
+              <div class="t-cell t-room"><small>PHÒNG</small><b>01</b></div>
+              <div class="t-cell t-seat"><small>GHẾ</small><b>Chọn khi vào rạp</b></div>
+            </div>
+          </div>
+          <div class="t-perf" aria-hidden="true"></div>
+          <div class="t-stub">
+            <div class="t-code" aria-hidden="true"></div>
+            <div class="t-no"><i aria-hidden="true"></i><span id="pno">Nº 00001</span><i aria-hidden="true"></i></div>
+            <div class="t-admit"><span class="star">★</span>CIO TEAM DAY · ADMIT ONE<span class="star">★</span></div>
+          </div>
+          <div class="t-shine" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <p class="print-cap" id="pcap">Giữ nguyên màn hình, máy đang in vé của bạn…</p>
+      <div class="print-actions">
+        <button class="btn alt" id="pskip" type="button">Bỏ qua →</button>
+        <button class="btn hidden" id="pnext" type="button">Cầm vé vào cửa soát vé →</button>
+      </div>
+    </div>
+  </section>
+
   <!-- 3. the ticket check at the door -->
   <section id="v-gate" class="view">
     <div class="gatebox"><canvas id="gatecv" width="720" height="860"></canvas></div>
@@ -79,7 +313,7 @@
     <div class="foot"><button class="btn" id="sdone" type="button" disabled>Vào chỗ ✓</button></div>
   </section>
 
-  <!-- 4. in the seat: follows the show -->
+  <!-- 5. in the seat: follows the show -->
   <section id="v-main" class="view">
     <header class="bar me">
       <canvas id="mini" width="120" height="120"></canvas>
@@ -95,6 +329,62 @@
     <div class="card status"><h2>Bạn đã rời rạp</h2><p>MC đã mời bạn ra khỏi phòng chiếu.</p><button class="btn" id="rejoin" type="button">Vào lại</button></div>
   </section>
 </main>
+
+<!-- Browse Modals: Trailer Player, Photo Lightbox, Movie News Reader -->
+<div class="b-modal" id="m-trailer" role="dialog" aria-modal="true" aria-label="Trailer phim 38%">
+  <div class="b-modal-card trailer-card">
+    <div class="b-modal-head">
+      <b>Trích đoạn mở đầu · 38%</b>
+      <button type="button" class="b-close" id="trailer-close" aria-label="Đóng">✕</button>
+    </div>
+    <div class="trailer-wrap">
+      <video id="trailer-vid" playsinline controls preload="none" poster="/img/poster.jpg"></video>
+      <div class="trailer-end hidden" id="trailer-end">
+        <div class="te-badge">HẾT TRÍCH ĐOẠN</div>
+        <h3>Chuyện gì xảy ra tiếp theo?</h3>
+        <p>Mua vé vào Phòng 01 để tự mình bình chọn 4 kết thúc cùng cả đội!</p>
+        <div class="te-btns">
+          <button type="button" class="d-outline-btn light" id="trailer-replay">↻ Xem lại</button>
+          <button type="button" class="d-buy-btn sm" id="trailer-buy">Mua vé ngay</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="b-modal" id="m-lightbox" role="dialog" aria-modal="true" aria-label="Hình ảnh phim 38%">
+  <div class="lb-inner">
+    <div class="lb-top">
+      <span id="lb-pos">1 / 5</span>
+      <button type="button" class="b-close dark" id="lb-close" aria-label="Đóng">✕</button>
+    </div>
+    <div class="lb-stage">
+      <button type="button" class="lb-nav prev" id="lb-prev" aria-label="Ảnh trước">‹</button>
+      <img id="lb-img" src="" alt="">
+      <button type="button" class="lb-nav next" id="lb-next" aria-label="Ảnh sau">›</button>
+    </div>
+    <p class="lb-cap" id="lb-cap"></p>
+  </div>
+</div>
+
+<div class="b-modal sheet" id="m-news" role="dialog" aria-modal="true" aria-label="Tin tức phim">
+  <div class="news-sheet">
+    <div class="b-modal-head">
+      <span class="news-badge" id="news-modal-badge">TIN TỨC PHIM</span>
+      <button type="button" class="b-close" id="news-close" aria-label="Đóng">✕</button>
+    </div>
+    <div class="news-sheet-body">
+      <h3 id="news-modal-title"></h3>
+      <div class="news-sheet-meta" id="news-modal-meta"></div>
+      <img id="news-modal-img" src="" alt="">
+      <div id="news-modal-body"></div>
+    </div>
+    <div class="news-sheet-foot">
+      <button type="button" class="d-buy-btn" id="news-buy">Mua vé xem 38%</button>
+    </div>
+  </div>
+</div>
+
 <div id="net" class="net">Đang nối lại…</div>
 <script type="module" src="/dist/phone.js"></script>
 </body>

@@ -1,8 +1,10 @@
-// Phone: dress the character first (the film's toon cast), print the name on a ticket, get it checked at the door,
-// pick a seat, react, and vote at each choice.
+// Phone: Home (featured film) -> Movie Detail -> "Mua vé" -> wardrobe (customize character) -> ticket (enter name)
+// -> slow ticket printing -> door check -> seat selection -> live reactions & voting.
 import { connect, post, serverNow, fontsReady, esc } from "../common/net";
 import { drawAvatar, type Look, type Crop } from "../common/avatar";
 import { playGate, gateCaption } from "./cutscene";
+import { initBrowse, refreshTheaterInfo, closeAllBrowseModals } from "./browse";
+import { playTicketPrint } from "./printer";
 import {
   cleanLook, randomLook, genderDefaults, GENDERS, SKIN_TONES, HAIR_STYLES, HAIR_COLORS, TOPS, TOP_COLORS, BOTTOMS, BOTTOM_COLORS, SHOE_COLORS,
   BUILDS, ACCESSORIES, FACES, HEAD_SHAPES, optionsFor,
@@ -23,11 +25,21 @@ let view = "";
 let stream: { close(): void } | null = null;
 
 function show(v: string) {
+  if (view === "printing" && v !== "printing" && printRun) {
+    printRun.cancel();
+    printRun = null;
+  }
+  closeAllBrowseModals();
   view = v;
+  const isBrowse = v === "home" || v === "detail";
+  document.body.dataset.mode = isBrowse ? "browse" : "cinema";
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", isBrowse ? "#ffffff" : "#14121a");
   document.querySelectorAll(".view").forEach((e) => e.classList.toggle("on", e.id === `v-${v}`));
+  if (isBrowse) refreshTheaterInfo();
   if (v === "wardrobe") {
     drawMirror(); buildTab(); buildGender();
     const joined = !!saved.id;
+    $("wback").style.display = joined ? "none" : "";
     $("welcome").style.display = joined ? "none" : "";
     $("wdone").textContent = !joined ? "Xong →" : me?.seat == null ? "Xong · chọn ghế →" : "Xong ✓";
   }
@@ -41,8 +53,11 @@ function show(v: string) {
 $("name").setAttribute("value", saved.name ?? "");
 $<HTMLFormElement>("joinform").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const name = $<HTMLInputElement>("name").value.trim();
+  const inp = $<HTMLInputElement>("name");
+  const name = inp.value.trim();
   if (!name) return;
+  inp.blur();
+  $("joinerr").textContent = "";
   const btn = (e.target as HTMLFormElement).querySelector("button")!;
   btn.disabled = true;
   const r = await post("/api/join", { name, look });
@@ -50,10 +65,10 @@ $<HTMLFormElement>("joinform").addEventListener("submit", async (e) => {
   if (r.error) { $("joinerr").textContent = r.error; return; }
   Object.assign(saved, { id: r.id, token: r.token, name, look, seat: null }); save();
   startStream();
-  gate(name);
+  startTicketPrint(name, r.id);
 });
 
-// ---------------------------------------------------------------- ticket + the door
+// ---------------------------------------------------------------- ticket + slow printing + the door
 function ticketNo(id?: string) { return id ? `Nº ${String(parseInt(id.slice(0, 6), 16) % 100000).padStart(5, "0")}` : "Nº ——"; }
 function renderTicket() {
   const v = $<HTMLInputElement>("name").value.trim();
@@ -68,6 +83,52 @@ $("name").addEventListener("input", () => {
   const el = $("tname"); el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
 });
 $("tback").addEventListener("click", () => show("wardrobe"));
+$("wback").addEventListener("click", () => show("detail"));
+
+let printRun: ReturnType<typeof playTicketPrint> | null = null;
+let printedName = "";
+
+async function startTicketPrint(name: string, id?: string) {
+  printedName = name;
+  $("pname").textContent = name;
+  $("pno").textContent = ticketNo(id ?? saved.id);
+  drawAvatar($<HTMLCanvasElement>("pface"), look, {}, "portrait");
+
+  const cap = $("pcap");
+  cap.textContent = "Giữ nguyên màn hình, máy đang in vé của bạn…";
+  cap.classList.remove("ready");
+  $("pskip").classList.remove("hidden");
+  $("pnext").classList.add("hidden");
+
+  show("printing");
+
+  printRun = playTicketPrint({
+    machine: $("pmachine"),
+    ticket: $("pticket"),
+    status: $("pstatus"),
+    pct: $("ppct"),
+    bar: $("pbar"),
+    led: $("pled"),
+    cutFlash: $("pcut"),
+    chute: $("pchute"),
+  });
+  await printRun.finished;
+  printRun = null;
+  if (view !== "printing") return;
+
+  cap.textContent = "✨ Vé của bạn đã in xong!";
+  cap.classList.add("ready");
+  $("pskip").classList.add("hidden");
+  $("pnext").classList.remove("hidden");
+}
+
+$("pskip").addEventListener("click", () => {
+  if (printRun) printRun.skip();
+  else gate(printedName || saved.name || "Khán giả");
+});
+$("pnext").addEventListener("click", () => {
+  gate(printedName || saved.name || "Khán giả");
+});
 
 let gateRun: ReturnType<typeof playGate> | null = null;
 async function gate(name: string) {
@@ -84,7 +145,7 @@ $("gateskip").addEventListener("click", () => gateRun?.skip());
 
 /** the server forgot us (it restarted / slept): join again with the same name, clothes and seat */
 async function rejoin() {
-  if (!saved.name) { saved.id = saved.token = undefined; save(); show("wardrobe"); return; }
+  if (!saved.name) { saved.id = saved.token = undefined; save(); show("home"); return; }
   const r = await post("/api/join", { name: saved.name, look, seat: saved.seat ?? undefined });
   if (r.error) { show("ticket"); return; }
   saved.id = r.id; saved.token = r.token; save();
@@ -107,7 +168,7 @@ function startStream() {
       const first = !me;
       me = m;
       saved.seat = m.seat; saved.name = m.name; save();
-      if (first && !["wardrobe", "seats", "gate", "ticket"].includes(view)) show(m.seat == null ? "seats" : "main");
+      if (first && !["home", "detail", "wardrobe", "seats", "gate", "ticket", "printing"].includes(view)) show(m.seat == null ? "seats" : "main");
       if (view === "seats") renderSeats();
       if (view === "main") renderMain();
     },
@@ -378,7 +439,12 @@ $("votebox").addEventListener("click", async (e) => {
 // ---------------------------------------------------------------- boot
 (async () => {
   await fontsReady();
-  // a scan lands straight in the wardrobe; someone already in the hall goes back to their seat
+  initBrowse({
+    onOpenDetail: () => show("detail"),
+    onBackHome: () => show("home"),
+    onBuyTicket: () => show("wardrobe"),
+  });
+  // a fresh QR scan opens Home -> Movie Detail -> "Mua vé" -> Wardrobe; someone already in the hall goes back to their seat
   if (saved.id && saved.token) { startStream(); show(saved.seat != null ? "main" : "seats"); }
-  else show("wardrobe");
+  else show("home");
 })();

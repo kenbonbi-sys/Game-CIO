@@ -281,7 +281,17 @@ async function api(req, res, url) {
     if (resVal && typeof resVal === "object") return json(res, resVal.error ? 400 : 200, resVal);
     return json(res, resVal === false ? 409 : 200, { ok: resVal !== false });
   }
-  if (parts[1] === "info") return json(res, 200, { joinUrl, segments: Object.keys(SEGMENTS), voice: !!(ELEVEN_KEY && MC_VOICE) });
+  if (parts[1] === "info") {
+    return json(res, 200, {
+      joinUrl,
+      segments: Object.keys(SEGMENTS),
+      voice: !!(ELEVEN_KEY && MC_VOICE),
+      seatsTaken: show.seats.filter(Boolean).length,
+      seatCount: show.seats.length,
+      playersCount: show.players.size,
+      phase: show.phase,
+    });
+  }
   json(res, 404, { error: "?" });
 }
 
