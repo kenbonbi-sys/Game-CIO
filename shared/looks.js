@@ -46,6 +46,17 @@ export const FACES = [
 ];
 export const HEAD_SHAPES = 9;
 
+/** Where the two genders differ, the choices each one gets (the first is the fallback); other fields are open to both. */
+export const BY_GENDER = {
+  male: { hair: ["hair", "cap"], bottom: ["pants"], acc: ["none", "tie", "lanyard"], build: ["adult", "stout"] },
+  female: { hair: ["long", "bun"], bottom: ["pants", "skirt"], acc: ["none", "lanyard"], build: ["slim", "adult"] },
+};
+/** The options of `list` that `gender` may pick for `field`. */
+export const optionsFor = (gender, field, list) => {
+  const ok = BY_GENDER[gender]?.[field];
+  return ok ? list.filter((o) => ok.includes(o.id)) : list;
+};
+
 const pick = (list, v, fallback) => (list.includes(v) ? v : fallback);
 const ids = (list) => list.map((x) => x.id);
 
@@ -54,29 +65,29 @@ export function cleanLook(raw) {
   const l = raw && typeof raw === "object" ? raw : {};
   const skin = Number.isInteger(l.skin) && l.skin >= 0 && l.skin < SKIN_TONES.length ? l.skin : 0;
   const head = Number.isInteger(l.head) && l.head >= 1 && l.head <= HEAD_SHAPES ? l.head : 1;
+  const gender = pick(ids(GENDERS), l.gender, l.hair === "long" || l.hair === "bun" || l.bottom === "skirt" ? "female" : "male");
+  const only = BY_GENDER[gender];
   return {
-    gender: pick(ids(GENDERS), l.gender, l.hair === "long" || l.hair === "bun" || l.bottom === "skirt" ? "female" : "male"),
+    gender,
     skin,
     head,
-    hair: pick(ids(HAIR_STYLES), l.hair, "hair"),
+    hair: pick(only.hair, l.hair, only.hair[0]),
     hairColor: pick(HAIR_COLORS, l.hairColor, HAIR_COLORS[0]),
     top: pick(ids(TOPS), l.top, "shirt"),
     topColor: pick(TOP_COLORS, l.topColor, TOP_COLORS[0]),
-    bottom: pick(ids(BOTTOMS), l.bottom, "pants"),
+    bottom: pick(only.bottom, l.bottom, only.bottom[0]),
     bottomColor: pick(BOTTOM_COLORS, l.bottomColor, BOTTOM_COLORS[0]),
     shoes: pick(SHOE_COLORS, l.shoes, SHOE_COLORS[0]),
-    build: pick(ids(BUILDS), l.build, "adult"),
-    acc: pick(ids(ACCESSORIES), l.acc, "none"),
+    build: pick(only.build, l.build, only.build[0]),
+    acc: pick(only.acc, l.acc, only.acc[0]),
     glasses: l.glasses === true,
     face: pick(ids(FACES), l.face, "smile"),
   };
 }
 
-/** Picking a gender re-dresses the character with that gender's usual defaults (everything stays changeable). */
+/** Picking a gender re-dresses the character: whatever the other gender alone could wear falls back to this one's default. */
 export function genderDefaults(look, gender) {
-  const l = cleanLook(look);
-  if (gender === "female") return cleanLook({ ...l, gender, hair: l.hair === "hair" || l.hair === "cap" ? "long" : l.hair, build: l.build === "stout" ? "slim" : l.build, acc: l.acc === "tie" ? "none" : l.acc });
-  return cleanLook({ ...l, gender, hair: l.hair === "long" || l.hair === "bun" ? "hair" : l.hair, bottom: "pants", build: l.build === "slim" ? "adult" : l.build });
+  return cleanLook({ ...cleanLook(look), gender });
 }
 
 /** A random but tasteful starting look, so nobody walks in as the same default character. */
@@ -88,14 +99,14 @@ export function randomLook(rand = Math.random, gender) {
     gender: g,
     skin: Math.floor(rand() * 4),
     head: 1 + Math.floor(rand() * HEAD_SHAPES),
-    hair: female ? any(["long", "long", "bun", "hair"]) : any(["hair", "hair", "hair", "cap"]),
+    hair: female ? any(["long", "long", "bun"]) : any(["hair", "hair", "hair", "cap"]),
     hairColor: any(HAIR_COLORS.slice(0, 5)),
     top: any(ids(TOPS)),
     topColor: any(TOP_COLORS),
     bottom: female ? any(["pants", "skirt"]) : "pants",
     bottomColor: any(BOTTOM_COLORS.slice(0, 7)),
     shoes: any(SHOE_COLORS.slice(0, 3)),
-    build: female ? any(["slim", "slim", "adult"]) : any(["adult", "adult", "stout", "slim"]),
+    build: female ? any(["slim", "slim", "adult"]) : any(["adult", "adult", "stout"]),
     acc: female ? any(["none", "none", "lanyard"]) : any(["none", "none", "lanyard", "tie"]),
     glasses: rand() < 0.3,
     face: any(["smile", "grin", "calm", "neutral"]),

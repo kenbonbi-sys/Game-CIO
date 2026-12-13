@@ -1,11 +1,11 @@
 // Phone: dress the character first (the film's toon cast), print the name on a ticket, get it checked at the door,
 // pick a seat, react, and vote at each choice.
 import { connect, post, serverNow, fontsReady, esc } from "../common/net";
-import { drawAvatar, type Look } from "../common/avatar";
+import { drawAvatar, type Look, type Crop } from "../common/avatar";
 import { playGate, gateCaption } from "./cutscene";
 import {
   cleanLook, randomLook, genderDefaults, GENDERS, SKIN_TONES, HAIR_STYLES, HAIR_COLORS, TOPS, TOP_COLORS, BOTTOMS, BOTTOM_COLORS, SHOE_COLORS,
-  BUILDS, ACCESSORIES, FACES, HEAD_SHAPES,
+  BUILDS, ACCESSORIES, FACES, HEAD_SHAPES, optionsFor,
 } from "../../shared/looks.js";
 import { SEGMENTS, ENDING_KEYS, CHOICES, ROWS, COLS, seatLabel, REACTIONS } from "../../shared/show.js";
 
@@ -29,7 +29,7 @@ function show(v: string) {
     drawMirror(); buildTab(); buildGender();
     const joined = !!saved.id;
     $("welcome").style.display = joined ? "none" : "";
-    $("wdone").textContent = !joined ? "Xong · lấy vé →" : me?.seat == null ? "Xong · chọn ghế →" : "Xong ✓";
+    $("wdone").textContent = !joined ? "Xong →" : me?.seat == null ? "Xong · chọn ghế →" : "Xong ✓";
   }
   if (v === "ticket") renderTicket();
   if (v === "seats") renderSeats();
@@ -61,7 +61,7 @@ function renderTicket() {
   el.textContent = v || "Tên của bạn";
   el.classList.toggle("empty", !v);
   $("tno").textContent = ticketNo(saved.id);
-  drawAvatar($<HTMLCanvasElement>("tface"), look, {}, "bust");
+  drawAvatar($<HTMLCanvasElement>("tface"), look, {}, "portrait");
 }
 $("name").addEventListener("input", () => {
   renderTicket();
@@ -133,8 +133,22 @@ const TABS: { id: string; label: string; build: () => string }[] = [
   { id: "skin", label: "Màu da", build: () => swatches("Màu da", "skin", SKIN_TONES.map((_, i) => i), SKIN_TONES) },
 ];
 let tab = "hair";
-function chips(title: string, field: Field, list: { id: any; label: string }[]) {
-  return `<div><h3>${title}</h3><div class="chips">${list.map((o) => `<button type="button" class="chip${look[field] === o.id ? " on" : ""}" data-f="${field}" data-v='${JSON.stringify(o.id)}'>${esc(o.label)}</button>`).join("")}</div></div>`;
+// Which part of the body a choice changes: its chip shows the player's own character wearing it, framed there.
+const THUMB: Partial<Record<Field, Crop>> = { hair: "head", glasses: "head", head: "head", face: "face", top: "torso", acc: "torso", bottom: "legs", build: "full" };
+function chips(title: string, field: Field, all: { id: any; label: string }[]) {
+  const list: { id: any; label: string }[] = optionsFor(look.gender, field, all); // only what this gender can wear
+  const crop = THUMB[field];
+  return `<div><h3>${title}</h3><div class="chips${crop ? " pics" : ""}">${list.map((o) => {
+    const v = JSON.stringify(o.id);
+    const pic = crop ? `<canvas class="thumb" width="128" height="128" data-crop="${crop}"></canvas>` : "";
+    return `<button type="button" class="chip${look[field] === o.id ? " on" : ""}" data-f="${field}" data-v='${v}'>${pic}<span>${esc(o.label)}</span></button>`;
+  }).join("")}</div></div>`;
+}
+function drawThumbs() {
+  for (const cv of $("opts").querySelectorAll<HTMLCanvasElement>("canvas.thumb")) {
+    const b = cv.closest<HTMLElement>("[data-f]")!;
+    drawAvatar(cv, { ...look, [b.dataset.f!]: JSON.parse(b.dataset.v!) }, {}, cv.dataset.crop as Crop);
+  }
 }
 function swatches(title: string, field: Field, values: any[], colors: string[] = values) {
   return `<div><h3>${title}</h3><div class="chips">${values.map((v, i) => `<button type="button" aria-label="${title} ${i + 1}" class="sw${look[field] === v ? " on" : ""}" style="background:${colors[i]}" data-f="${field}" data-v='${JSON.stringify(v)}'></button>`).join("")}</div></div>`;
@@ -142,6 +156,7 @@ function swatches(title: string, field: Field, values: any[], colors: string[] =
 function buildTab() {
   $("tabs").innerHTML = TABS.map((t) => `<button type="button" class="${t.id === tab ? "on" : ""}" data-tab="${t.id}">${t.label}</button>`).join("");
   $("opts").innerHTML = TABS.find((t) => t.id === tab)!.build();
+  drawThumbs();
 }
 $("tabs").addEventListener("click", (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>("[data-tab]");

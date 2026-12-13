@@ -7,7 +7,7 @@
 <title>38% · Vào rạp</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@500;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/theme.css">
 <link rel="stylesheet" href="/css/phone.css">
 </head>
@@ -23,7 +23,7 @@
     <div class="mirror"><canvas id="me" width="600" height="840"></canvas><div class="spot"></div></div>
     <nav class="tabs" id="tabs"></nav>
     <div class="opts card" id="opts"></div>
-    <div class="foot"><button class="btn" id="wdone" type="button">Xong · lấy vé →</button></div>
+    <div class="foot end"><button class="btn" id="wdone" type="button">Xong →</button></div>
   </section>
 
   <!-- 2. ticket: the name is printed on it as it is typed -->
@@ -31,26 +31,34 @@
     <header class="bar"><button class="btn alt small" id="tback" type="button">← Đổi đồ</button><div class="h">Lấy vé</div></header>
     <div class="ticket" id="ticket">
       <div class="t-main">
-        <div class="t-kicker">VÉ XEM PHIM · CIO TEAM DAY</div>
-        <div class="t-title">38%</div>
-        <div class="t-sub">Phim tình huống tương tác</div>
-        <div class="t-row">
-          <canvas id="tface" width="150" height="160"></canvas>
-          <dl>
-            <dt>Khán giả</dt><dd id="tname" class="empty">Tên của bạn</dd>
-            <dt>Phòng</dt><dd>01</dd>
-            <dt>Ghế</dt><dd>Chọn khi vào rạp</dd>
-          </dl>
+        <div class="t-banner"><span class="star">★</span>VÉ XEM PHIM · CIO TEAM DAY<span class="star">★</span></div>
+        <div class="t-hero"><svg class="t-orn" viewBox="0 0 60 40" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20H50"/><path d="M50 20c6-2 8-10 2-13-5-2-9 3-5 6 2 1.5 4 0 3.5-2"/><path d="M50 20c6 2 8 10 2 13-5 2-9-3-5-6 2-1.5 4 0 3.5 2"/><path d="M33 20c-2-6-10-7-11-2"/><path d="M33 20c-2 6-10 7-11 2"/></g><polygon points="1,20 6,16 11,20 6,24"/></svg><div class="t-title" data-t="38%">38%</div><svg class="t-orn r" viewBox="0 0 60 40" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20H50"/><path d="M50 20c6-2 8-10 2-13-5-2-9 3-5 6 2 1.5 4 0 3.5-2"/><path d="M50 20c6 2 8 10 2 13-5 2-9-3-5-6 2-1.5 4 0 3.5 2"/><path d="M33 20c-2-6-10-7-11-2"/><path d="M33 20c-2 6-10 7-11 2"/></g><polygon points="1,20 6,16 11,20 6,24"/></svg></div>
+        <div class="t-ribbon">
+          <svg viewBox="0 0 320 56" preserveAspectRatio="none" aria-hidden="true">
+            <polygon class="tail" points="2,16 44,16 44,52 2,52 16,34"/><polygon class="tail" points="318,10 276,10 276,46 318,46 304,28"/>
+            <polygon class="fold" points="30,46 44,52 44,46"/><polygon class="fold" points="290,40 276,46 276,40"/>
+            <rect class="band" x="30" y="5" width="260" height="41"/><rect class="line" x="35" y="10" width="250" height="31"/>
+          </svg>
+          <span><svg class="clap" viewBox="0 0 24 20" aria-hidden="true"><rect x="2" y="8" width="20" height="11" rx="1.5"/><path d="M2 3.2 20.6 0l.9 4.6L2.9 7.8z"/><path class="cut" d="M6 2.5l2.6 4M11 1.6l2.6 4M16 .8l2.6 4"/></svg>PHIM TÌNH HUỐNG TƯƠNG TÁC<svg class="clap" viewBox="0 0 24 20" aria-hidden="true"><rect x="2" y="8" width="20" height="11" rx="1.5"/><path d="M2 3.2 20.6 0l.9 4.6L2.9 7.8z"/><path class="cut" d="M6 2.5l2.6 4M11 1.6l2.6 4M16 .8l2.6 4"/></svg></span>
         </div>
-        <div class="t-dots"><i style="background:var(--a)"></i><i style="background:var(--b)"></i><i style="background:var(--c)"></i></div>
+        <div class="t-info">
+          <div class="t-face"><canvas id="tface" width="150" height="160"></canvas></div>
+          <div class="t-cell t-who"><small>KHÁN GIẢ <svg class="tk" viewBox="0 0 24 16" aria-hidden="true"><path d="M2 2h20v4a2 2 0 0 0 0 4v4H2v-4a2 2 0 0 0 0-4z"/><path d="M15 2v12" stroke-dasharray="2 2"/></svg></small><b id="tname" class="empty">Tên của bạn</b></div>
+          <div class="t-cell t-room"><small>PHÒNG</small><b>01</b></div>
+          <div class="t-cell t-seat"><small>GHẾ</small><b>Chọn khi vào rạp</b></div>
+        </div>
       </div>
       <div class="t-perf" aria-hidden="true"></div>
-      <div class="t-stub"><div class="t-code" aria-hidden="true"></div><div class="t-no" id="tno">Nº ——</div></div>
+      <div class="t-stub">
+        <div class="t-code" aria-hidden="true"></div>
+        <div class="t-no"><i aria-hidden="true"></i><span id="tno">Nº ——</span><i aria-hidden="true"></i></div>
+        <div class="t-admit"><span class="star">★</span>CIO TEAM DAY · ADMIT ONE<span class="star">★</span></div>
+      </div>
     </div>
     <form id="joinform" class="card form">
       <label for="name">Tên in trên vé</label>
       <input id="name" maxlength="18" autocomplete="nickname" placeholder="VD: Minh Anh" required>
-      <button class="btn" type="submit">In vé · vào rạp →</button>
+      <button class="btn" type="submit">In vé</button>
       <div class="err" id="joinerr"></div>
     </form>
   </section>

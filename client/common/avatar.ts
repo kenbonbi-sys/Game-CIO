@@ -32,16 +32,27 @@ export function lookToOutfit(raw: Partial<Look> | null | undefined): Outfit {
 export const lookSeed = (l: Partial<Look> | null | undefined) => cleanLook(l).head * 3 + 1;
 export const lookExpr = (l: Partial<Look> | null | undefined) => cleanLook(l).face as Expr;
 
+// Framing boxes in the design space (600 x 1000, soles at y = 975).
+const CROPS = {
+  full: { x: 40, y: 120, w: 520, h: 870 }, // whole body (wardrobe mirror, body build)
+  bust: { x: 120, y: 90, w: 360, h: 430 }, // head and shoulders (seat map)
+  portrait: { x: 135, y: 150, w: 330, h: 352 }, // head and shoulders, close (ticket)
+  head: { x: 130, y: 140, w: 340, h: 340 }, // hair, glasses, head shape
+  face: { x: 185, y: 195, w: 230, h: 230 }, // expression
+  torso: { x: 150, y: 380, w: 300, h: 300 }, // tops, tie, lanyard
+  legs: { x: 135, y: 640, w: 340, h: 340 }, // trousers, skirt, shoes
+};
+export type Crop = keyof typeof CROPS;
+
 /**
- * Draw a character into a 2D canvas, feet at the bottom. `crop` "full" fits the whole body, "bust" frames head and
- * shoulders (seat map thumbnails). The canvas keeps its own size; the drawing is scaled into it.
+ * Draw a character into a 2D canvas. `crop` picks which part of the body fills it: "full" the whole body, "bust" head
+ * and shoulders, and closer frames for the wardrobe thumbnails. The canvas keeps its own size; the drawing is scaled into it.
  */
-export function drawAvatar(cv: HTMLCanvasElement, look: Partial<Look> | null | undefined, opts: FrontOpts = {}, crop: "full" | "bust" = "full") {
+export function drawAvatar(cv: HTMLCanvasElement, look: Partial<Look> | null | undefined, opts: FrontOpts = {}, crop: Crop = "full") {
   const g = cv.getContext("2d")!;
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, cv.width, cv.height);
-  // design space is 600 x 1000 with soles at y = 975
-  const box = crop === "full" ? { x: 40, y: 120, w: 520, h: 870 } : { x: 120, y: 90, w: 360, h: 430 };
+  const box = CROPS[crop];
   const k = Math.min(cv.width / box.w, cv.height / box.h);
   const ox = (cv.width - box.w * k) / 2 - box.x * k, oy = (cv.height - box.h * k) / 2 - box.y * k;
   g.setTransform(k, 0, 0, k, ox, oy);

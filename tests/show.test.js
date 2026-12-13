@@ -280,3 +280,20 @@ test("wipeAll forgets everything, like a fresh server", () => {
   assert.equal(show.music.url, "");
   assert.equal(show.log.length, 1);
 });
+
+test("each gender only wears its own options, and switching gender re-dresses", async () => {
+  const { cleanLook, genderDefaults, randomLook, optionsFor, HAIR_STYLES, BY_GENDER } = await import("../shared/looks.js");
+  assert.deepEqual(optionsFor("male", "hair", HAIR_STYLES).map((o) => o.id), ["hair", "cap"]);
+  assert.deepEqual(optionsFor("female", "hair", HAIR_STYLES).map((o) => o.id), ["long", "bun"]);
+  // a look a modified phone sends is cleaned to the gender's options
+  const m = cleanLook({ gender: "male", hair: "bun", bottom: "skirt", build: "slim", acc: "tie" });
+  assert.deepEqual([m.hair, m.bottom, m.build, m.acc], ["hair", "pants", "adult", "tie"]);
+  const f = genderDefaults(m, "female");
+  assert.deepEqual([f.gender, f.hair, f.bottom, f.build, f.acc], ["female", "long", "pants", "adult", "none"]);
+  let seed = 1;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 300; i++) {
+    const l = randomLook(rand);
+    for (const [field, ok] of Object.entries(BY_GENDER[l.gender])) assert.ok(ok.includes(l[field]), `${l.gender} ${field}=${l[field]}`);
+  }
+});
