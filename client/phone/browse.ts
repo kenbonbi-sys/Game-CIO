@@ -138,14 +138,6 @@ function updateLiveCounts() {
   const total = theaterInfo.seatCount ?? 25;
   const free = Math.max(0, total - taken);
 
-  const homeSeatEl = $("home-live-seats");
-  if (homeSeatEl) {
-    homeSeatEl.textContent =
-      theaterInfo.phase && theaterInfo.phase !== "lobby"
-        ? `Phòng 01 · Đang diễn ra (${taken}/${total} ghế)`
-        : `Phòng 01 · Còn ${free}/${total} ghế trống`;
-  }
-
   const statJoined = $("d-stat-joined");
   const statFree = $("d-stat-free");
   const statRoom = $("d-stat-room");
@@ -323,14 +315,10 @@ function renderCommunity() {
 }
 
 // ---------------------------------------------------------------- modals (Trailer, Photo Lightbox, News Reader)
-const TRAILER_END_SEC = 26.5;
-let trailerEndingShown = false;
-
 function openTrailerModal() {
   const modal = $("m-trailer");
   const vid = $<HTMLVideoElement>("trailer-vid");
   const endOverlay = $("trailer-end");
-  trailerEndingShown = false;
   endOverlay.classList.add("hidden");
   modal.classList.add("on");
   document.body.style.overflow = "hidden";
@@ -420,6 +408,12 @@ export function initBrowse(cbs: { onOpenDetail: () => void; onBackHome: () => vo
     closeAllBrowseModals();
     onBuyCallback();
   });
+  document.querySelectorAll<HTMLElement>("[data-buy-perk]").forEach((el) => {
+    el.addEventListener("click", () => {
+      closeAllBrowseModals();
+      onBuyCallback();
+    });
+  });
 
   // Want to watch toggle
   $("d-want")?.addEventListener("click", () => {
@@ -442,18 +436,12 @@ export function initBrowse(cbs: { onOpenDetail: () => void; onBackHome: () => vo
   });
   $("trailer-replay")?.addEventListener("click", () => {
     const vid = $<HTMLVideoElement>("trailer-vid");
-    trailerEndingShown = false;
     $("trailer-end").classList.add("hidden");
     vid.currentTime = 0;
     vid.play().catch(() => {});
   });
-  $<HTMLVideoElement>("trailer-vid")?.addEventListener("timeupdate", (e) => {
-    const vid = e.currentTarget as HTMLVideoElement;
-    if (vid.currentTime >= TRAILER_END_SEC && !trailerEndingShown) {
-      trailerEndingShown = true;
-      vid.pause();
-      $("trailer-end").classList.remove("hidden");
-    }
+  $<HTMLVideoElement>("trailer-vid")?.addEventListener("ended", () => {
+    $("trailer-end").classList.remove("hidden");
   });
 
   // Media gallery clicks (Trailer or Stills)

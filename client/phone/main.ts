@@ -4,10 +4,12 @@ import { connect, post, serverNow, fontsReady, esc } from "../common/net";
 import { drawAvatar, type Look, type Crop } from "../common/avatar";
 import { playGate, gateCaption } from "./cutscene";
 import { initBrowse, refreshTheaterInfo, closeAllBrowseModals } from "./browse";
+import { EQ_QUOTES } from "./movieData";
 import { playTicketPrint } from "./printer";
+import { initAlertAudio, triggerVoteAlert, keepScreenAwake } from "./alert";
 import {
   cleanLook, randomLook, genderDefaults, GENDERS, SKIN_TONES, HAIR_STYLES, HAIR_COLORS, TOPS, TOP_COLORS, BOTTOMS, BOTTOM_COLORS, SHOE_COLORS,
-  BUILDS, ACCESSORIES, FACES, HEAD_SHAPES, optionsFor,
+  BUILDS, ACCESSORIES, GLASSES, FACES, HEAD_SHAPES, optionsFor,
 } from "../../shared/looks.js";
 import { SEGMENTS, ENDING_KEYS, CHOICES, ROWS, COLS, seatLabel, REACTIONS } from "../../shared/show.js";
 
@@ -23,6 +25,16 @@ let me: any = null;
 let look: Look = saved.look ? cleanLook(saved.look) : randomLook();
 let view = "";
 let stream: { close(): void } | null = null;
+let lastAlertedVoteAt = 0;
+
+function maybeAlertVote() {
+  if (!S || S.phase !== "vote" || !S.vote || S.vote.closed) return;
+  const voteAt = Number(S.phaseAt) || 0;
+  if (!voteAt || voteAt === lastAlertedVoteAt) return;
+  lastAlertedVoteAt = voteAt;
+  scrollTo(0, 0);
+  triggerVoteAlert();
+}
 
 function show(v: string) {
   if (view === "printing" && v !== "printing" && printRun) {
@@ -45,7 +57,11 @@ function show(v: string) {
   }
   if (v === "ticket") renderTicket();
   if (v === "seats") renderSeats();
-  if (v === "main") renderMain();
+  if (v === "main") {
+    renderMain();
+    if (S?.phase === "vote" && S.vote && !S.vote.closed && !me?.ballots?.[S.vote.id]) maybeAlertVote();
+  }
+  keepScreenAwake(v === "main");
   scrollTo(0, 0);
 }
 
@@ -116,7 +132,7 @@ async function startTicketPrint(name: string, id?: string) {
   printRun = null;
   if (view !== "printing") return;
 
-  cap.textContent = "✨ Vé của bạn đã in xong!";
+  cap.textContent = "Vé của bạn đã in xong!";
   cap.classList.add("ready");
   $("pskip").classList.add("hidden");
   $("pnext").classList.remove("hidden");
@@ -156,12 +172,22 @@ function startStream() {
   stream?.close();
   stream = connect({ role: "phone", id: saved.id!, token: saved.token! }, {
     state: (s) => {
-      const voteOpened = s.phase === "vote" && (!S || S.phase !== "vote" || S.vote?.id !== s.vote?.id);
+      const voteOpened =
+        s.phase === "vote" &&
+        !!s.vote &&
+        !s.vote.closed &&
+        (!S || S.phase !== "vote" || S.vote?.id !== s.vote?.id || S.phaseAt !== s.phaseAt);
       const fbOpened = s.phase === "flashback" && (!S || S.phase !== "flashback");
       S = s;
-      if (voteOpened) navigator.vibrate?.([90, 60, 90]);
       if (fbOpened) navigator.vibrate?.([30, 45, 30, 45, 65]);
-      if (view === "main") renderMain();
+      if (voteOpened && me?.seat != null && (view === "wardrobe" || view === "seats")) {
+        show("main");
+      } else if (view === "main") {
+        renderMain();
+      }
+      if (voteOpened && (view === "main" || me?.seat != null)) {
+        maybeAlertVote();
+      }
     },
     roster: (r) => { roster = r; if (view === "seats") renderSeats(); if (view === "main") renderHeader(); },
     me: (m) => {
@@ -189,7 +215,7 @@ const TABS: { id: string; label: string; build: () => string }[] = [
   { id: "hair", label: "Tóc", build: () => chips("Kiểu tóc", "hair", HAIR_STYLES) + swatches(look.hair === "cap" ? "Màu mũ" : "Màu tóc", "hairColor", HAIR_COLORS) },
   { id: "top", label: "Áo", build: () => chips("Kiểu áo", "top", TOPS) + swatches("Màu áo", "topColor", TOP_COLORS) },
   { id: "bottom", label: "Quần · Váy", build: () => chips("Kiểu", "bottom", BOTTOMS) + swatches("Màu", "bottomColor", BOTTOM_COLORS) + swatches("Giày", "shoes", SHOE_COLORS) },
-  { id: "acc", label: "Phụ kiện", build: () => chips("Đeo thêm", "acc", ACCESSORIES) + chips("Kính", "glasses", [{ id: false, label: "Không" }, { id: true, label: "Có kính" }]) },
+  { id: "acc", label: "Phụ kiện", build: () => chips("Đeo thêm", "acc", ACCESSORIES) + chips("Kính", "glasses", GLASSES) },
   { id: "face", label: "Mặt · Dáng", build: () => chips("Biểu cảm", "face", FACES) + chips("Khuôn mặt", "head", Array.from({ length: HEAD_SHAPES }, (_, i) => ({ id: i + 1, label: String(i + 1) }))) + chips("Dáng người", "build", BUILDS) },
   { id: "skin", label: "Màu da", build: () => swatches("Màu da", "skin", SKIN_TONES.map((_, i) => i), SKIN_TONES) },
 ];
@@ -326,6 +352,8 @@ const PHASE_TEXT: Record<string, [string, string]> = {
 };
 
 let voteBuilt = "";
+let endQuoteFor = "";
+let endQuoteIdx = 0;
 function renderMain() {
   if (!me || !S) return;
   renderHeader();
@@ -370,18 +398,22 @@ function renderMain() {
     return;
   }
   if (ph === "end") {
-    const vis: string[] = S.visitedEndings ?? (S.ending ? [S.ending] : []);
-    const lessons = vis.map((k) => {
-      const s = (SEGMENTS as any)[k];
-      return `<p class="end-lesson"><b>${esc(k)}</b> ${esc(s?.lesson ?? "")}</p>`;
-    }).join("");
-    const lines = S.history.map((h: any) => {
-      const c = (CHOICES as any)[h.choice], mine = me.ballots?.[h.choice];
-      return `<p><b>${esc(c.question)}</b><br>Cả rạp: <b>${h.winner}</b> · Bạn: <b>${mine ?? "—"}</b>${mine && mine === h.winner ? " 🎯" : ""}</p>`;
-    }).join("");
-    card.innerHTML = `<h2>Kết thúc</h2>${vis.length > 1 ? `<p><b>Đã khám phá ${vis.length}/${ENDING_KEYS.length} kết thúc</b></p>` : ""}
-      <div class="pathchips">${S.path.map((k: string) => `<span>${esc((SEGMENTS as any)[k].short)}</span>`).join("›")}</div>${lessons}${lines}
-      <p>Cảm ơn bạn đã cùng xem! ❤️</p>`;
+    const endKey = String(S.phaseAt ?? "end");
+    if (endQuoteFor !== endKey) {
+      endQuoteFor = endKey;
+      endQuoteIdx = Math.floor(Math.random() * EQ_QUOTES.length);
+    }
+    const q = EQ_QUOTES[endQuoteIdx];
+    card.innerHTML = `<div class="eq-card">
+      <div class="eq-kicker">THÔNG ĐIỆP EQ DÀNH RIÊNG CHO BẠN</div>
+      <div class="eq-to">Gửi <b>${esc(me.name)}</b></div>
+      <div class="eq-box">
+        <span class="eq-mark" aria-hidden="true">“</span>
+        <blockquote class="eq-text">“${esc(q.text)}”</blockquote>
+        <div class="eq-author">— ${esc(q.author)}</div>
+      </div>
+      <p class="eq-thanks">Cảm ơn bạn đã cùng xem “38%”! ❤️</p>
+    </div>`;
     return;
   }
   const [h, p] = PHASE_TEXT[ph] ?? ["", ""];
@@ -407,7 +439,8 @@ function buildVote() {
   const tag = `${v.id}|${mine ?? ""}|${v.closed}|${JSON.stringify(optSt)}`;
   if (voteBuilt !== tag) {
     voteBuilt = tag;
-    vb.innerHTML = `<div class="vq">${esc(c.question)}</div>
+    vb.innerHTML = `${!mine ? `<div class="vote-alert-wrap"><span class="vote-alert-pill">⚡ TỚI LÚC CHỌN ĐÁP ÁN!</span></div>` : ""}
+      <div class="vq">${esc(c.question)}</div>
       <div class="vtime"><span class="track"><i id="vt"></i></span><b id="vs"></b></div>
       ${c.options.map((o: any) => {
         const st = optSt[o.key];
@@ -437,8 +470,13 @@ $("votebox").addEventListener("click", async (e) => {
 });
 
 // ---------------------------------------------------------------- boot
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && view === "main") keepScreenAwake(true);
+});
+
 (async () => {
   await fontsReady();
+  initAlertAudio();
   initBrowse({
     onOpenDetail: () => show("detail"),
     onBackHome: () => show("home"),

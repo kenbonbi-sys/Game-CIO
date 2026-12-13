@@ -20,8 +20,9 @@ export type Outfit = {
   build?: Build;
   // f38 office cast: hat = "hair" | "long" | "bun" | "ponytail" (hair colour in `hair`)
   glasses?: string; collar?: string; tie?: string; lanyard?: string; under?: string;
-  // f38-cinema: a skirt over the hips (any mode, seated too) and the leg colour below it (default: skin)
+  // f38-cinema: a skirt over the hips (any mode, seated too), leg colour below it (default: skin), and extra torso accessories
   skirt?: string; legs?: string;
+  acc?: "bowtie" | "scarf" | "headphones" | "bag" | "camera" | "popcorn" | "medal";
 };
 type P2 = [number, number];
 
@@ -330,10 +331,35 @@ const faceFront = (p: Pen, cx: number, cy: number, W: number, expr: Expr, facing
     if (kind === "shock" || kind === "shockHalf") p.arc(x, by - 6 * u, 9 * u, 3 * u, 200, 340, 4 * u);
     else taper(p, [x - side * 8.5 * u, by + dI * u], [x + side * 8.5 * u, by + dO * u], 5 * u, 2.5 * u);
   }
-  if (glasses) for (const side of [-1, 1]) {
-    const x = fx + side * ex;
-    p.stroke(ellPts(x, ey, 11.5 * u, 10 * u), 2.8 * u, glasses);
-    if (side < 0) p.stroke([[x + 11.5 * u, ey - 2 * u], [x + 2 * ex - 11.5 * u, ey - 2 * u]], 2.4 * u, glasses);
+  if (glasses === "3d") {
+    // Classic retro white cardboard 3D cinema glasses: one red lens, one cyan-blue lens!
+    const top = ey - 10.5 * u, bot = ey + 10.5 * u;
+    const lx0 = fx - ex - 13.5 * u, lx1 = fx - ex + 10.5 * u;
+    const rx0 = fx + ex - 10.5 * u, rx1 = fx + ex + 13.5 * u;
+    const mid = fx;
+    const frame: P2[] = [
+      [lx0 + 2 * u, top], [rx1 - 2 * u, top],
+      [rx1, top + 2.5 * u], [rx1 - 1.2 * u, bot - 2 * u], [rx1 - 3.5 * u, bot],
+      [rx0 + 1 * u, bot], [mid + 3.2 * u, ey + 4.5 * u], [mid - 3.2 * u, ey + 4.5 * u],
+      [lx1 - 1 * u, bot], [lx0 + 3.5 * u, bot], [lx0 + 1.2 * u, bot - 2 * u], [lx0, top + 2.5 * u],
+    ];
+    p.poly(frame, "#fff8ea", 2.6 * u);
+    const lenses: [number, number, string][] = [
+      [lx0 + 3.2 * u, lx1 - 2.6 * u, "rgba(232, 54, 62, 0.78)"],
+      [rx0 + 2.6 * u, rx1 - 3.2 * u, "rgba(26, 166, 240, 0.78)"],
+    ];
+    for (const [x0, x1, col] of lenses) {
+      const lp = rrect(x0, top + 3.1 * u, x1, bot - 3.1 * u, 2.2 * u);
+      p.poly(lp, col, 2.1 * u);
+      // subtle glossy lens reflection
+      p.stroke([[x0 + 3.2 * u, top + 5.2 * u], [x0 + 7.2 * u, top + 5.2 * u]], 1.7 * u, "rgba(255,255,255,0.68)");
+    }
+  } else if (glasses) {
+    for (const side of [-1, 1]) {
+      const x = fx + side * ex;
+      p.stroke(ellPts(x, ey, 11.5 * u, 10 * u), 2.8 * u, glasses);
+      if (side < 0) p.stroke([[x + 11.5 * u, ey - 2 * u], [x + 2 * ex - 11.5 * u, ey - 2 * u]], 2.4 * u, glasses);
+    }
   }
   const mx = cx + 8 * u * facing, my = cy + 20 * u;
   if (talk > 0.12) {
@@ -348,13 +374,22 @@ const faceFront = (p: Pen, cx: number, cy: number, W: number, expr: Expr, facing
 };
 
 /** profile face (facing screen-right): one eye, brow, nose tick, mouth near the front edge; no skin bump nose, no ear */
-const faceSide = (p: Pen, hx: number, hy: number, W: number, expr: Expr, lid: number, brim: boolean, skin: string, moustache?: string, stout = false) => {
+const faceSide = (p: Pen, hx: number, hy: number, W: number, expr: Expr, lid: number, brim: boolean, skin: string, moustache?: string, stout = false, glasses?: string) => {
   const u = W / 100, F = FACE[expr], ex = hx + 27 * u, ey = hy;
   const kind = eyeKind(F.eye[1], lid);
   eye(p, kind, ex, ey, u, 1, 0.6, skin);
   const by = ey - (brim ? 17 : 20) * u, [dI, dO] = F.brow;
   if (kind === "shock" || kind === "shockHalf") p.arc(ex, by - 6 * u, 9 * u, 3 * u, 200, 340, 4 * u);
   else taper(p, [ex + 8 * u, by + dI * u], [ex - 7 * u, by - u + dO * u], 5 * u, 2.5 * u);
+  if (glasses === "3d") {
+    // Side profile of white cardboard 3D glasses + cyan-blue near lens
+    p.poly(rrect(hx - 14 * u, ey - 4.2 * u, ex - 2 * u, ey + 3.2 * u, 2 * u), "#fff8ea", 2.4 * u);
+    p.poly(rrect(ex - 4 * u, ey - 10 * u, ex + 14 * u, ey + 10 * u, 2.5 * u), "#fff8ea", 2.6 * u);
+    p.poly(rrect(ex - 1 * u, ey - 6.8 * u, ex + 11 * u, ey + 6.8 * u, 1.8 * u), "rgba(26, 166, 240, 0.8)", 2 * u);
+  } else if (glasses) {
+    p.stroke(ellPts(ex + 2 * u, ey, 9.5 * u, 9.5 * u), 2.6 * u, glasses);
+    p.stroke([[ex - 7.5 * u, ey - 2 * u], [hx - 10 * u, ey - 1 * u]], 2.4 * u, glasses);
+  }
   p.stroke([[hx + 44 * u, hy + 4 * u], [hx + 47.5 * u, hy + 9 * u], [hx + 43 * u, hy + 10 * u]], 3 * u);
   mouth(p, F.mouth, hx + 33 * u, hy + 21 * u, u, 0.62);
   if (moustache) taper(p, [hx + 41 * u, hy + 13.5 * u], [hx + 25 * u, hy + (stout ? 11.5 : 16) * u], stout ? 5.5 * u : 4.5 * u, 1.6 * u, moustache);
@@ -674,7 +709,12 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
         p.poly(rrect(cx2 - 11 * u, cy2, cx2 + 11 * u, cy2 + 28 * u, 3 * u), "#f6f4ef", 1.8 * u);
         p.poly(rrect(cx2 - 11 * u, cy2, cx2 + 11 * u, cy2 + 8 * u, 2 * u), o.lanyard, 0);
       }
-      if (!back && o.buttons !== "none" && !o.tie && !o.lanyard && !o.under) for (let i = 0; i < 4; i++) {
+      if (o.acc === "bag") {
+        // Diagonal crossbody strap clipped cleanly to torso
+        p.band([[tcx - 0.68 * T.a, chin - 0.02 * HH], [tcx + 0.72 * T.a, torsoBot - 0.16 * HH]], "#8b5a3c", 5.8 * u, 1.8 * u);
+        if (!back) p.poly(rrect(tcx - 0.12 * T.a, chin + 0.36 * HH, tcx + 0.08 * T.a, chin + 0.48 * HH, 1.5 * u), "#e2b25a", 1.5 * u);
+      }
+      if (!back && o.buttons !== "none" && !o.tie && !o.lanyard && !o.under && (!o.acc || o.acc === "bag")) for (let i = 0; i < 4; i++) {
         const y = chin + 0.12 * HH + i * 0.2 * HH;
         if (o.sash && Math.abs(y - (torsoBot - 0.32 * HH)) < 0.08 * HH) continue;
         p.dot(tcx + 2 * u * facing, y, 2.2 * u + 0.8 * u, INK); p.dot(tcx + 2 * u * facing, y, 2.2 * u, o.buttons ?? shade(o.jacket, 0.7));
@@ -682,6 +722,94 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     });
     if (o.sash) { const s = facing || 1; p.poly([[tcx + s * 0.55 * T.a, torsoBot - 0.3 * HH], [tcx + s * 0.75 * T.a, torsoBot + 0.05 * HH], [tcx + s * 0.45 * T.a, torsoBot + 0.02 * HH]], o.sash, 1.6 * u); }
     p.inkRing(tp, ow, thick);
+    // Extra front/neck accessories drawn crisp over the torso outline (still beneath the head/chin!)
+    const acx = tcx + 2 * u * facing;
+    if (o.acc === "bowtie" && !back) {
+      const col = o.jacket === "#e0533d" || o.jacket === "#c25a7a" ? "#f2c14e" : "#d63649";
+      const by = chin + 0.12 * HH;
+      p.poly([[acx, by], [acx - 16 * u, by - 9 * u], [acx - 16 * u, by + 9 * u]], col, 2.2 * u);
+      p.poly([[acx, by], [acx + 16 * u, by - 9 * u], [acx + 16 * u, by + 9 * u]], col, 2.2 * u);
+      p.ell(acx, by, 5.2 * u, 4.8 * u, shade(col, 0.85), 2.1 * u);
+    } else if (o.acc === "scarf") {
+      const main = o.jacket === "#e0533d" ? "#2b8a8f" : "#d93b48";
+      const stripe = "#f2c14e";
+      if (!back) {
+        // Hanging fringed tail on right-center chest
+        const tx0 = acx + 6 * u, tx1 = acx + 21 * u, ty0 = chin + 0.12 * HH, ty1 = chin + 0.62 * HH;
+        p.poly(rrect(tx0, ty0, tx1, ty1, 3 * u), main, 2.3 * u);
+        p.poly(rrect(tx0 + 1.5 * u, ty1 - 16 * u, tx1 - 1.5 * u, ty1 - 9 * u, 1 * u), stripe, 0);
+        for (let k = 0; k < 3; k++) p.stroke([[tx0 + (3.5 + k * 4) * u, ty1], [tx0 + (3.5 + k * 4) * u, ty1 + 7 * u]], 2 * u, stripe);
+      }
+      // Snug wrapped neck loop
+      const wy0 = chin - 0.04 * HH, wy1 = chin + 0.18 * HH;
+      p.poly(rrect(tcx - 0.56 * T.a, wy0, tcx + 0.56 * T.a, wy1, 8 * u), main, 2.5 * u);
+      p.stroke([[tcx - 0.42 * T.a, wy0 + 7 * u], [tcx + 0.42 * T.a, wy0 + 7 * u]], 2.2 * u, stripe);
+    } else if (o.acc === "headphones") {
+      // Chunky studio headphones resting around the neck
+      const bandPts = curve([tcx - 0.46 * T.a, chin + 0.04 * HH], [acx, chin + 0.34 * HH], [tcx + 0.46 * T.a, chin + 0.04 * HH], 12);
+      p.stroke(bandPts, 6.2 * u, INK);
+      p.stroke(bandPts, 3.6 * u, "#3b4254");
+      if (!back) {
+        for (const sd of [-1, 1]) {
+          const ex = acx + sd * 18 * u, ey = chin + 0.25 * HH;
+          p.ell(ex - sd * 3 * u, ey, 6 * u, 9.5 * u, "#e0533d", 2 * u);
+          p.ell(ex, ey, 8.2 * u, 11 * u, "#2a2f3d", 2.4 * u);
+          p.ell(ex + sd * 1.2 * u, ey, 3.5 * u, 5.2 * u, "#f2c14e", 1.2 * u);
+        }
+      }
+    } else if (o.acc === "bag" && !back) {
+      // Cute tan leather crossbody pouch resting at the right hip
+      const bx0 = tcx + 0.34 * T.a, by0 = torsoBot - 0.36 * HH, bx1 = bx0 + 28 * u, by1 = by0 + 24 * u;
+      p.poly(rrect(bx0, by0, bx1, by1, 5 * u), "#b57647", 2.4 * u);
+      p.poly(rrect(bx0, by0, bx1, by0 + 11 * u, 4 * u), "#cc8a56", 2.1 * u);
+      p.ell((bx0 + bx1) / 2, by0 + 10.5 * u, 2.8 * u, 2.8 * u, "#f2c14e", 1.5 * u);
+    } else if (o.acc === "camera" && !back) {
+      // Retro cinema/film camera on a neck strap
+      const cy = chin + 0.44 * HH;
+      for (const sd of [-1, 1]) p.stroke([[tcx + sd * 0.34 * T.a, chin - 0.02 * HH], [acx + sd * 14 * u, cy - 8 * u]], 2.6 * u, "#241726");
+      p.poly(rrect(acx - 20 * u, cy - 11 * u, acx + 20 * u, cy + 14 * u, 4 * u), "#2e3340", 2.5 * u);
+      p.poly(rrect(acx - 20 * u, cy - 11 * u, acx + 20 * u, cy - 3 * u, 3 * u), "#e6e2d8", 2.1 * u);
+      p.poly(rrect(acx - 8 * u, cy - 16 * u, acx + 6 * u, cy - 10 * u, 2 * u), "#e6e2d8", 2 * u);
+      p.dot(acx + 12 * u, cy - 7 * u, 2.6 * u, "#e0533d");
+      p.ell(acx + 1 * u, cy + 3 * u, 8.5 * u, 8.5 * u, "#181a20", 2.2 * u);
+      p.ell(acx + 1 * u, cy + 3 * u, 5.2 * u, 5.2 * u, "#38bdf8", 1.4 * u);
+      p.dot(acx - 1 * u, cy + 1 * u, 1.8 * u, "#ffffff");
+    } else if (o.acc === "popcorn" && !back) {
+      // Classic red-and-white striped cinema popcorn bucket overflowing with buttered popcorn!
+      const py0 = chin + 0.36 * HH, py1 = chin + 0.86 * HH;
+      // Fluffy golden popcorn puffs peaking out the top
+      const puffs: [number, number, number, string][] = [
+        [-13, -3, 6.2, "#fff1b8"], [-5, -7, 6.8, "#f7d469"], [5, -6, 6.6, "#fff5cc"],
+        [13, -2, 6.0, "#f2c14e"], [-9, 1, 5.6, "#f7d469"], [1, -1, 6.4, "#fff8dc"], [9, 1, 5.8, "#f2c14e"],
+      ];
+      for (const [dx, dy, r, c] of puffs) p.ell(acx + dx * u, py0 + dy * u, r * u, r * 0.9 * u, c, 2 * u);
+      // Striped bucket trapezoid
+      const bkt: P2[] = [[acx - 20 * u, py0], [acx + 20 * u, py0], [acx + 15 * u, py1], [acx - 15 * u, py1]];
+      p.poly(bkt, "#fff8ea", 2.5 * u);
+      p.clip(bkt, () => {
+        for (const sx of [-13, -3, 7, 17]) {
+          p.poly([[acx + sx * u, py0], [acx + (sx + 5.5) * u, py0], [acx + (sx * 0.78 + 4.5) * u, py1], [acx + (sx * 0.78) * u, py1]], "#d9323f", 0);
+        }
+      });
+      p.poly(bkt, null, 2.5 * u);
+      // Little yellow cinema label in center
+      p.poly(rrect(acx - 10 * u, (py0 + py1) / 2 - 6 * u, acx + 10 * u, (py0 + py1) / 2 + 6 * u, 3 * u), "#f2c14e", 1.8 * u);
+    } else if (o.acc === "medal" && !back) {
+      // CIO gold star medal on a blue & red V-ribbon
+      const my = chin + 0.56 * HH;
+      p.band([[tcx - 0.34 * T.a, chin - 0.04 * HH], [acx - 2 * u, my - 9 * u]], "#2563eb", 5.2 * u, 1.5 * u);
+      p.band([[tcx + 0.34 * T.a, chin - 0.04 * HH], [acx + 2 * u, my - 9 * u]], "#e0533d", 5.2 * u, 1.5 * u);
+      p.ell(acx, my + 2 * u, 12.5 * u, 12.5 * u, "#f2c14e", 2.4 * u);
+      p.ell(acx, my + 2 * u, 8.6 * u, 8.6 * u, "#fde047", 1.4 * u);
+      // Crisp 5-point star inside medal
+      const star: P2[] = [];
+      for (let i = 0; i < 10; i++) {
+        const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+        const r = (i % 2 === 0 ? 6.2 : 2.8) * u;
+        star.push([acx + Math.cos(ang) * r, my + 2 * u + Math.sin(ang) * r]);
+      }
+      p.poly(star, "#d97706", 1.1 * u);
+    }
   }
   // in front of the body: hands holding props
   function officeProp(a: Arm, side: number) {
@@ -882,7 +1010,7 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
   p.inkRing(hp, ow, thick);
   hatOn(p, o, hp, H, hx, hc, light, seed, 1, true);
   const brim = o.hat === "shako" || o.hat === "shako_tall" || o.hat === "tophat";
-  faceSide(p, hx, hc, W, expr, lid, brim, skin, o.moustache, o.build === "stout");
+  faceSide(p, hx, hc, W, expr, lid, brim, skin, o.moustache, o.build === "stout", o.glasses);
   p.rot = null;
 };
 

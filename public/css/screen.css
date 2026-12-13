@@ -99,20 +99,21 @@ body:not([data-phase="lobby"]) #lobby .musicbar { transform: translateX(-760px) 
 
 /* ---------------- MC presentation visual pop-ups ---------------- */
 #mcpop {
-  position: absolute; right: 76px; top: 96px; z-index: 4; pointer-events: none;
-  opacity: 0; transform: translateY(28px) scale(0.86) rotate(2.5deg);
+  position: absolute; left: 54%; top: 43%; z-index: 4; pointer-events: none;
+  opacity: 0; transform: translate(-50%, calc(-50% + 28px)) scale(0.86) rotate(1.5deg);
   transition: opacity .38s ease-out, transform .48s cubic-bezier(.28,1.38,.45,1);
 }
-#mcpop.on { opacity: 1; transform: translateY(0) scale(1) rotate(1.2deg); }
+#mcpop.on { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0deg); }
 #mcpop .mc-card {
-  width: 640px; padding: 26px 30px 24px;
+  width: 720px; padding: 28px 32px 26px;
   background: var(--paper); color: var(--ink);
-  border: 7px solid var(--ink); border-radius: 30px; box-shadow: 12px 12px 0 var(--ink);
+  border: 7px solid var(--ink); border-radius: 30px;
+  box-shadow: 14px 14px 0 var(--ink), 0 24px 60px rgba(0, 0, 0, .48);
   animation: mcfloat 3.4s ease-in-out infinite;
 }
 #mcpop .mc-card.compact {
-  width: auto; min-width: 390px; padding: 18px 28px;
-  display: flex; align-items: center; gap: 20px;
+  width: auto; min-width: 440px; padding: 20px 32px;
+  display: flex; align-items: center; gap: 22px;
 }
 @keyframes mcfloat { 50% { transform: translateY(-6px); } }
 #mcpop .mc-head {
@@ -383,32 +384,62 @@ body:not([data-phase="lobby"]) #lobby .musicbar { transform: translateX(-760px) 
 }
 @keyframes pulseprompt { 50% { background: rgba(242, 193, 78, 0.22); transform: scale(1.02); } }
 
-/* ---------------- ending card (fits cleanly inside proscenium without overlapping exit signs) ---------------- */
+/* ---------------- ending 4-quote showcase (fits cleanly inside proscenium without overlapping exit signs) ---------------- */
 #endcard {
-  position: absolute; left: 50%; top: 47%; width: 1000px; transform: translate(-50%, -40%) rotate(-0.8deg) scale(.9); opacity: 0;
-  transition: all .8s cubic-bezier(.3,1.35,.5,1);
-  background: var(--paper); color: var(--ink); border: 7px solid var(--ink); border-radius: 32px;
-  box-shadow: 12px 12px 0 var(--ink); padding: 30px 48px 34px; text-align: center; pointer-events: none; z-index: 6;
+  position: absolute; left: 50%; top: 49%; width: 1160px; transform: translate(-50%, -44%) scale(.94); opacity: 0;
+  transition: opacity .75s ease-out, transform .8s cubic-bezier(.22,1.25,.42,1);
+  background: rgba(20, 14, 26, 0.90); color: var(--paper);
+  border: 6px solid rgba(242, 193, 78, 0.72); border-radius: 36px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72), inset 0 0 0 3px var(--ink);
+  padding: 30px 38px 28px; text-align: center; pointer-events: none; z-index: 6;
+  backdrop-filter: blur(8px);
 }
-#endcard.on { opacity: 1; transform: translate(-50%, -50%) rotate(-0.8deg) scale(1); }
-#endcard .kicker { font: 800 30px var(--title); color: var(--a); letter-spacing: .1em; }
-#endcard .etitle { font: 800 60px/1.08 var(--title); margin: 4px 0 14px; }
-#endcard .path { display: flex; justify-content: center; flex-wrap: wrap; align-items: center; gap: 12px; font: 800 26px var(--ui); }
-#endcard .path span { background: var(--b); border: 4px solid var(--ink); border-radius: 14px; padding: 2px 15px; box-shadow: 4px 4px 0 var(--ink); }
-#endcard .path i { font-style: normal; color: var(--wine); }
-#endcard .lessons { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 10px; text-align: left; }
-#endcard .lessons li {
-  display: flex; align-items: baseline; gap: 14px; padding: 10px 18px; border-radius: 16px;
-  background: var(--paper-2); border: 3px solid var(--ink); font: 700 23px/1.35 var(--ui);
+#endcard.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+#endcard .kicker {
+  font: 800 28px/1 var(--title); color: var(--b); letter-spacing: .12em;
+  text-shadow: 0 3px 0 var(--ink); margin-bottom: 22px;
 }
-#endcard .lessons b {
-  flex: none; display: inline-grid; place-items: center; min-width: 50px; padding: 1px 10px;
-  border-radius: 10px; border: 3px solid var(--ink); background: var(--c); color: var(--paper); font: 800 22px var(--title);
+#endcard .qgrid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 22px; text-align: left;
 }
-#endcard ul.hist { list-style: none; padding: 0; margin: 16px 0 0; font: 600 24px/1.5 var(--ui); }
-#endcard ul.hist em { font-style: normal; font-weight: 800; color: var(--a); }
-#endcard ul.hist span { color: #6a5a6a; font-size: 21px; }
-#endcard .thanks { margin-top: 18px; font: 800 36px var(--title); color: var(--c); }
+#endcard .qcard {
+  position: relative; margin: 0; padding: 24px 28px 20px 30px;
+  background: var(--paper); color: var(--ink);
+  border: 6px solid var(--ink); border-radius: 26px;
+  box-shadow: 9px 9px 0 var(--ink);
+  display: flex; flex-direction: column; justify-content: space-between; min-height: 215px;
+  overflow: hidden;
+  opacity: 0; transform: translateY(18px) scale(.96);
+}
+#endcard.on .qcard {
+  animation: qcardIn .58s cubic-bezier(.22,1.3,.42,1) calc(0.18s + var(--qi) * 0.14s) forwards;
+}
+@keyframes qcardIn { to { opacity: 1; transform: none; } }
+#endcard .qcard::before {
+  content: ""; position: absolute; left: 0; top: 0; right: 0; height: 11px;
+  background: var(--qc); border-bottom: 4px solid var(--ink);
+}
+#endcard .qmark {
+  position: absolute; right: 20px; top: 4px;
+  font: 800 118px/1 Georgia, serif; color: var(--qc); opacity: .16; pointer-events: none;
+}
+#endcard .qcard blockquote {
+  position: relative; z-index: 1; margin: 10px 0 16px;
+  font: 800 32px/1.3 var(--title); color: var(--ink);
+}
+#endcard .qcard blockquote::before { content: "“"; color: var(--qc); margin-right: 3px; }
+#endcard .qcard blockquote::after { content: "”"; color: var(--qc); margin-left: 3px; }
+#endcard .qcard figcaption {
+  position: relative; z-index: 1; display: flex; align-items: center; gap: 10px;
+  font: 700 20px/1 var(--ui); color: #5b4b5e;
+}
+#endcard .qcard figcaption i {
+  display: inline-block; width: 22px; height: 5px; border-radius: 99px; background: var(--qc);
+}
+#endcard .thanks {
+  margin-top: 22px; font: 800 34px/1.1 var(--title); color: var(--paper);
+  -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill;
+}
 
 /* ---------------- reactions & winner confetti sparks ---------------- */
 #fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 4; }

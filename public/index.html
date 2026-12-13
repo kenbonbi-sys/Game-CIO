@@ -44,15 +44,11 @@
             <div class="home-poster-sheen" aria-hidden="true"></div>
           </div>
           <div class="home-caption">
-            <div class="home-title">38% — Phim Tương Tác</div>
+            <div class="home-rating"><span class="home-star" aria-hidden="true">★</span><b>9.8/10</b> <span>(1.240 lượt đánh giá)</span></div>
+            <div class="home-title">38%</div>
             <div class="home-genre">Tâm lý, Công sở, Tương tác</div>
-            <div class="home-tap-hint">★ 9.8 · 4 kết thúc · Xem chi tiết →</div>
           </div>
         </button>
-      </div>
-
-      <div class="home-live-foot">
-        <span class="home-live-chip" id="home-live-seats">Phòng 01 · Còn 25/25 ghế trống</span>
       </div>
     </div>
   </section>
@@ -120,16 +116,18 @@
       </div>
 
       <div class="d-perks">
-        <div class="d-perk p1">
-          <span class="d-perk-kicker">TƯƠNG TÁC TRỰC TIẾP</span>
-          <b>4 kết thúc khác nhau</b>
-          <small>Cả rạp bình chọn ngay trên điện thoại</small>
-        </div>
-        <div class="d-perk p2">
-          <span class="d-perk-kicker">QUÀ ĐỘC QUYỀN</span>
-          <b>In vé &amp; Nhân vật 3D</b>
-          <small>Tự phối đồ &amp; ngồi vào rạp Phòng 01</small>
-        </div>
+        <button type="button" class="d-perk p-pink" data-buy-perk>
+          <span class="d-perk-kicker">SUẤT ĐẶC BIỆT</span>
+          <b class="d-perk-h">Độc quyền</b>
+          <span class="d-perk-sub"><em>4 kết thúc CIO</em></span>
+          <span class="d-perk-cta">Mua vé ngay!</span>
+        </button>
+        <button type="button" class="d-perk p-blue" data-buy-perk>
+          <b class="d-perk-h">Tạo nhân vật <i class="hl">3D</i></b>
+          <b class="d-perk-h2">In vé <em>độc quyền</em></b>
+          <small class="d-perk-note">Chỉ có tại Phòng 01!</small>
+          <span class="d-perk-cta">Tạo ngay!</span>
+        </button>
       </div>
     </div>
 
@@ -179,7 +177,7 @@
     </section>
 
     <div class="d-sticky">
-      <div class="d-sticky-note">✨ Tạo nhân vật đại diện &amp; in vé kỷ niệm riêng cho bạn tại Phòng 01</div>
+      <div class="d-sticky-note">Tạo nhân vật đại diện &amp; in vé kỷ niệm riêng cho bạn tại Phòng 01</div>
       <button type="button" class="d-buy-btn" id="d-buy">Mua vé</button>
     </div>
   </section>
@@ -334,14 +332,14 @@
 <div class="b-modal" id="m-trailer" role="dialog" aria-modal="true" aria-label="Trailer phim 38%">
   <div class="b-modal-card trailer-card">
     <div class="b-modal-head">
-      <b>Trích đoạn mở đầu · 38%</b>
+      <b>Trailer chính thức · 38%</b>
       <button type="button" class="b-close" id="trailer-close" aria-label="Đóng">✕</button>
     </div>
     <div class="trailer-wrap">
-      <video id="trailer-vid" playsinline controls preload="none" poster="/img/poster.jpg"></video>
+      <video id="trailer-vid" playsinline controls preload="metadata" poster="/img/poster.jpg"></video>
       <div class="trailer-end hidden" id="trailer-end">
-        <div class="te-badge">HẾT TRÍCH ĐOẠN</div>
-        <h3>Chuyện gì xảy ra tiếp theo?</h3>
+        <div class="te-badge">HẾT TRAILER</div>
+        <h3>Bạn sẽ chọn hướng nào?</h3>
         <p>Mua vé vào Phòng 01 để tự mình bình chọn 4 kết thúc cùng cả đội!</p>
         <div class="te-btns">
           <button type="button" class="d-outline-btn light" id="trailer-replay">↻ Xem lại</button>
@@ -385,6 +383,7 @@
   </div>
 </div>
 
+<div id="voteflash" class="voteflash" aria-hidden="true"></div>
 <div id="net" class="net">Đang nối lại…</div>
 <script type="module" src="/dist/phone.js"></script>
 </body>

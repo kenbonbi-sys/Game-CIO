@@ -7,22 +7,22 @@ export const SEGMENTS = {
   A: { file: "F38-A.mp4", label: "Nhánh A", short: "A", choice: "c2", parentChoice: "c1", timeline: ["THỨ NĂM, 16:45", "LỰA CHỌN A"] },
   A1: {
     file: "F38-A1.mp4", label: "Kết thúc A1 – Chiến tranh lạnh", short: "A1", parentChoice: "c2",
-    lesson: "Không ai nói dối. Nhưng cũng không ai lắng nghe.",
+    lesson: "Ai cũng có lý của riêng mình, nhưng chẳng ai chịu dừng lại để lắng nghe.",
     timeline: ["LỰA CHỌN A1", "THỨ SÁU, 10:00", "1 THÁNG SAU"],
   },
   A2: {
-    file: "F38-A2.mp4", label: "Kết thúc A2 – Xoay chuyển giữa chừng", short: "A2", parentChoice: "c2",
-    lesson: "Cơn giận của người khác không quyết định cách mình đáp lại.",
+    file: "F38-A2.mp4", label: "Kết thúc A2 – Hạ nhiệt đúng lúc", short: "A2", parentChoice: "c2",
+    lesson: "Họ ném lửa sang thì mình không cản được, nhưng có đổ thêm dầu hay không là do mình.",
     timeline: ["LỰA CHỌN A2", "THỨ SÁU, 10:00"],
   },
   B: {
     file: "F38-B.mp4", label: "Kết thúc B – Lời nói sau lưng", short: "B", parentChoice: "c1",
-    lesson: "Im lặng không phải lúc nào cũng là bình yên.",
+    lesson: "Im lặng để né va chạm không tạo ra bình yên, mà chỉ tạo ra khoảng cách.",
     timeline: ["LỰA CHỌN B", "THỨ SÁU, 10:00", "1 THÁNG SAU"],
   },
   C: {
-    file: "F38-C.mp4", label: "Kết thúc C – Cùng một phía", short: "C", parentChoice: "c1",
-    lesson: "Cùng một sự cố. Khác nhau ở 10 phút đầu tiên.",
+    file: "F38-C.mp4", label: "Kết thúc C – Mở lòng trước khi mở lời", short: "C", parentChoice: "c1",
+    lesson: "Nói chuyện để hiểu nhau chứ không để hơn thua.",
     timeline: ["LỰA CHỌN C", "THỨ SÁU, 10:00", "1 THÁNG SAU"],
   },
 };

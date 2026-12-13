@@ -290,6 +290,9 @@ test("each gender only wears its own options, and switching gender re-dresses", 
   assert.deepEqual([m.hair, m.bottom, m.build, m.acc], ["hair", "pants", "adult", "tie"]);
   const f = genderDefaults(m, "female");
   assert.deepEqual([f.gender, f.hair, f.bottom, f.build, f.acc], ["female", "long", "pants", "adult", "none"]);
+  assert.equal(cleanLook({ glasses: "3d" }).glasses, "3d");
+  assert.equal(cleanLook({ glasses: true }).glasses, "round");
+  assert.equal(cleanLook({ glasses: false }).glasses, "none");
   let seed = 1;
   const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   for (let i = 0; i < 300; i++) {

@@ -12,7 +12,7 @@ import { Theater, SCREEN, seatPos, standPos, STAND_MAX, type CamPose, type Frame
 import { posterTex, loadPoster } from "./paint";
 import { MemoryStrip, RewindRenderer, type FlashbackInfo } from "./rewind";
 import { LobbyMusicPlayer } from "./music";
-import { playDoorOpen, playDoorClose, playFootstep, playCardPop } from "./sfx";
+import { playDoorOpen, playDoorClose, playFootstep, playCardPop, playVoteTing, playChoiceWinTingTing, playWheelTick, ShowAudio } from "./sfx";
 import { mcIllustrationFor } from "./mcVisuals";
 import { connect, post, serverNow, fontsReady, esc } from "../common/net";
 import { SEGMENTS, ENDING_KEYS, CHOICES, TIMING, CARD_W, CARD_H, COLS, REACTIONS } from "../../shared/show.js";
@@ -219,6 +219,7 @@ function useLocalFolder(files: FileList) {
 // ---------------------------------------------------------------- MC voice (smoothed lip-sync)
 const mcAudio = new Audio();
 mcAudio.preload = "auto";
+const showAudio = new ShowAudio();
 let actx: AudioContext | null = null, analyser: AnalyserNode | null = null;
 const abuf = new Float32Array(1024);
 let lineKey = "", lineStart = 0, lineSpokenSent = "", lineSynth = false, lineEnds = 0;
@@ -679,12 +680,17 @@ $("musicbar").addEventListener("click", (e) => {
 // vote / result overlay on top of the film's own choice frame
 let voteBuilt = "";
 let sparkedFor = "";
+let voteTallyKey = "";
+let prevTally: Record<string, number> = {};
+let voteTingStep = 0;
+let lastVoteTingAt = 0;
+let lastSpinLit = "";
 function voteUi(el: number) {
   const box = $("vote");
   const v = S.phase === "vote" ? S.vote : null, r = S.phase === "result" ? S.result : null;
   const cid = v?.id ?? r?.choice;
   box.classList.toggle("on", !!cid);
-  if (!cid) { voteBuilt = ""; sparkedFor = ""; return; }
+  if (!cid) { voteBuilt = ""; sparkedFor = ""; voteTallyKey = ""; prevTally = {}; lastSpinLit = ""; return; }
   const c = (CHOICES as any)[cid];
   const optSt = S.optionStatus?.[cid] ?? {};
   const tagKey = `${cid}|${JSON.stringify(optSt)}`;
@@ -713,6 +719,24 @@ function voteUi(el: number) {
     bar.lastElementChild!.textContent = `${n} phiếu`;
   }
   if (v) {
+    // Play crisp "ting!" chime whenever any option's vote bar jumps up (new vote or switched vote)
+    const vk = `${v.id}|${S.phaseAt}`;
+    if (voteTallyKey !== vk) {
+      voteTallyKey = vk;
+      prevTally = { ...tally };
+      voteTingStep = 0;
+    } else {
+      const bumped = c.options.some((o: any) => (tally[o.key] ?? 0) > (prevTally[o.key] ?? 0));
+      prevTally = { ...tally };
+      if (bumped) {
+        const nowMs = performance.now();
+        if (armed && !PREVIEW && actx && nowMs - lastVoteTingAt > 75) {
+          lastVoteTingAt = nowMs;
+          playVoteTing(actx, voteTingStep++);
+        }
+      }
+    }
+    lastSpinLit = "";
     const left = Math.max(0, (v.endsAt - serverNow()) / 1000);
     $("vsecs").textContent = left > 0 ? String(Math.ceil(left)) : "Hết giờ!";
     $("vring").setAttribute("stroke-dashoffset", String(1 - left / Math.max(1, v.secs)));
@@ -724,6 +748,10 @@ function voteUi(el: number) {
     $("vcount").textContent = `· ${total} phiếu`;
     const spinning = r.tie && el < 1.8;
     const lit = spinning ? r.leaders[Math.floor(el * 9) % r.leaders.length] : r.winner;
+    if (spinning && lit !== lastSpinLit) {
+      lastSpinLit = lit;
+      if (armed && !PREVIEW && actx) playWheelTick(actx);
+    }
     box.querySelectorAll<HTMLElement>(".vcard").forEach((e) => {
       const k = e.dataset.k!;
       e.classList.toggle("spin", spinning && k === lit);
@@ -740,12 +768,13 @@ function voteUi(el: number) {
       : r.noVotes ? `Chưa ai chọn · số phận chọn <em>${r.winner}</em>`
       : r.tie ? `Số phận chọn <em>${r.winner}</em>`
       : `Cả rạp chọn <em>${r.winner}</em>`;
-    // Fire celebration sparks once when the winner locks in
+    // Fire celebration sparks + celebratory "TING-TING!" once when the winner locks in
     const sparkKey = `${r.choice}|${r.winner}|${S.phaseAt}`;
     if (!spinning && sparkedFor !== sparkKey && wi >= 0) {
       sparkedFor = sparkKey;
       const [cx, cy] = c.cards[wi];
       burstWinSparks(cx + CARD_W / 2, cy + CARD_H / 2, col);
+      if (armed && !PREVIEW && actx) playChoiceWinTingTing(actx);
     }
   }
 }
@@ -778,27 +807,30 @@ function lessonUi(el: number) {
   </div>`;
 }
 
+const QUOTE_META: Record<string, { color: string; name: string }> = {
+  A1: { color: "#E0533D", name: "Chiến tranh lạnh" },
+  A2: { color: "#2B8A8F", name: "Hạ nhiệt đúng lúc" },
+  B: { color: "#D99B26", name: "Lời nói sau lưng" },
+  C: { color: "#7a2f4a", name: "Mở lòng trước khi mở lời" },
+};
+
 function endUi(el: number) {
   const box = $("endcard");
-  const on = S.phase === "end" && el > 4.2;
+  const on = S.phase === "end" && el > 3.2;
   box.classList.toggle("on", on);
-  const visited: string[] = S.visitedEndings ?? (S.ending ? [S.ending] : []);
-  if (!on || box.dataset.for === `${S.ending}|${S.history.length}|${visited.join(",")}`) return;
-  box.dataset.for = `${S.ending}|${S.history.length}|${visited.join(",")}`;
-  const seg = (SEGMENTS as any)[S.ending];
-  const title = visited.length > 1 ? `Đã khám phá ${visited.length}/${ENDING_KEYS.length} kết thúc` : (seg?.label ?? "Buổi chiếu khép lại");
-  const lessons = visited.map((ek) => {
+  if (!on || box.dataset.for === "quotes4") return;
+  box.dataset.for = "quotes4";
+  const cards = ENDING_KEYS.map((ek, idx) => {
     const s = (SEGMENTS as any)[ek];
-    return `<li><b>${esc(ek)}</b><span>${esc(s?.lesson ?? s?.label ?? "")}</span></li>`;
+    const meta = QUOTE_META[ek] ?? { color: "#2B8A8F", name: s?.short ?? ek };
+    return `<figure class="qcard" style="--qc:${meta.color};--qi:${idx}">
+      <span class="qmark" aria-hidden="true">“</span>
+      <blockquote>${esc(s?.lesson ?? "")}</blockquote>
+      <figcaption><i aria-hidden="true"></i>${esc(meta.name)}</figcaption>
+    </figure>`;
   }).join("");
-  const hist = visited.length <= 1 ? S.history.map((h: any) => {
-    const c = (CHOICES as any)[h.choice], tot = Object.values(h.tally as Record<string, number>).reduce((a, b) => a + b, 0);
-    return `<li><b>${esc(c.question)}</b> → <em>${h.winner}</em> <span>${h.tally[h.winner] ?? 0}/${tot} phiếu${h.forced ? " · MC chốt" : h.tie ? " · hoà" : ""}</span></li>`;
-  }).join("") : "";
-  box.innerHTML = `<div class="kicker">KẾT THÚC BUỔI CHIẾU</div><div class="etitle">${esc(title)}</div>
-    <div class="path">${S.path.map((k: string) => `<span>${esc((SEGMENTS as any)[k].short)}</span>`).join("<i>›</i>")}</div>
-    ${lessons ? `<ul class="lessons">${lessons}</ul>` : ""}
-    ${hist ? `<ul class="hist">${hist}</ul>` : ""}
+  box.innerHTML = `<div class="kicker">★ KẾT THÚC BUỔI CHIẾU · 38% ★</div>
+    <div class="qgrid">${cards}</div>
     <div class="thanks">Cảm ơn cả nhà đã cùng xem “38%”!</div>`;
 }
 
@@ -845,6 +877,10 @@ function frame(draw: boolean | number = true) {
   driveFilm(el);
   musicPlayer.tick();
   driveMcFoley(ph, el);
+  if (armed && !PREVIEW && S) {
+    const voteLeft = ph === "vote" && S.vote ? Math.max(0, (S.vote.endsAt - serverNow()) / 1000) : null;
+    showAudio.sync(ph, el, S.phaseAt, voteLeft);
+  }
   const talk = driveMc();
   const mc = S ? mcAt(ph, el, talk, t) : mcAt("lobby", 0, 0, t);
 
@@ -926,6 +962,7 @@ function arm() {
     analyser = actx.createAnalyser(); analyser.fftSize = 2048;
     src.connect(analyser); analyser.connect(actx.destination);
     actx.resume();
+    showAudio.preload(actx);
   } catch { /* plain <audio> still plays */ }
   video.muted = false;
   musicPlayer.setArmed(true);

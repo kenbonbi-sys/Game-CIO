@@ -25,7 +25,11 @@ export function lookToOutfit(raw: Partial<Look> | null | undefined): Outfit {
   if (l.bottom === "skirt") o.skirt = l.bottomColor;
   if (l.acc === "tie") { o.tie = l.topColor === "#e0533d" ? "#2f3442" : "#9b2f3a"; if (!o.collar && !o.under) o.collar = lighter(l.topColor); }
   if (l.acc === "lanyard") o.lanyard = "#e0533d";
-  if (l.glasses) o.glasses = INK;
+  if (["bowtie", "scarf", "headphones", "bag", "camera", "popcorn", "medal"].includes(l.acc)) {
+    o.acc = l.acc as Outfit["acc"];
+  }
+  if (l.glasses === "3d") o.glasses = "3d";
+  else if (l.glasses === "round" || (l.glasses as unknown) === true) o.glasses = INK;
   return o;
 }
 

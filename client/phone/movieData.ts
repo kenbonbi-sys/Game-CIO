@@ -60,7 +60,7 @@ export const MOVIE = {
   baseWantCount: 1240,
   tagline: "Một con số khảo sát bị lộ sai lúc, sai chỗ — và 10 phút đầu tiên quyết định tất cả.",
   synopsisShort:
-    "Sáng thứ Hai, Đạt — Product Owner mới — hào hứng chia sẻ cả 5/5 người dùng phỏng vấn đều hết lời khen tính năng Nhắc hẹn thanh toán và tự tin hẹn sếp thứ Sáu báo cáo mở rộng. Cùng lúc ấy, Lan (Researcher) chạy khảo sát trên 1.240 người dùng và bất ngờ khi điểm hài lòng CSAT chỉ đạt đúng 38%…",
+    "Sáng thứ Hai, Đạt (Product Owner) hào hứng chia sẻ cả 5/5 người dùng phỏng vấn đều hết lời khen tính năng Nhắc hẹn thanh toán và tự tin hẹn sếp thứ Sáu báo cáo mở rộng. Cùng lúc ấy, Lan (Researcher) chạy khảo sát trên 1.240 người dùng và bất ngờ khi điểm hài lòng CSAT chỉ đạt đúng 38%…",
   synopsisMore:
     "Trong lúc vội đi họp, Lan nhờ thực tập sinh Tú lưu bản nháp vào nhóm chung, nhưng một cú bấm nhầm đã đưa thẳng con số 38% vào nhóm có BU. Giữa buổi họp thứ Năm, anh Hưng bất ngờ đặt câu hỏi ngay trước mặt mọi người. Đạt sẽ phản ứng ra sao? Tại Phòng Chiếu 01, chính bạn và cả rạp sẽ cùng bình chọn trực tiếp trên điện thoại để mở khóa 4 kết thúc khác nhau của câu chuyện!",
 };
@@ -69,7 +69,7 @@ export const CAST_AND_CREW: CastMember[] = [
   {
     id: "dat",
     name: "Đạt",
-    actor: "Product Owner mới",
+    actor: "Product Owner",
     role: "Nhân vật chính",
     bg: "linear-gradient(160deg, #dbeafe 0%, #93c5fd 100%)",
     expr: "grin",
@@ -79,7 +79,7 @@ export const CAST_AND_CREW: CastMember[] = [
   {
     id: "lan",
     name: "Lan",
-    actor: "Researcher · 3 năm",
+    actor: "Researcher",
     role: "Nhân vật chính",
     bg: "linear-gradient(160deg, #fef3c7 0%, #fcd34d 100%)",
     expr: "calm",
@@ -99,7 +99,7 @@ export const CAST_AND_CREW: CastMember[] = [
   {
     id: "tu",
     name: "Tú",
-    actor: "Thực tập sinh tuần 2",
+    actor: "Thực tập sinh",
     role: "Người giữ sổ tay",
     bg: "linear-gradient(160deg, #dcfce7 0%, #86efac 100%)",
     expr: "grin",
@@ -152,10 +152,10 @@ export const MEDIA_ITEMS: MediaItem[] = [
   {
     id: "trailer",
     kind: "video",
-    src: "/film/F38-Common.mp4",
+    src: "/film/F38-Trailer.mp4",
     thumb: "/img/poster.jpg",
-    title: "Trích đoạn mở đầu · 38% (Không spoil)",
-    duration: "0:26",
+    title: "Trailer chính thức · 38%",
+    duration: "0:11",
   },
   {
     id: "s1",
@@ -258,8 +258,65 @@ export const MOVIE_NEWS: MovieNewsItem[] = [
     readTime: "2 phút đọc",
     thumb: "/img/still-4.jpg",
     body: [
-      "Đội ngũ sản xuất đã thiết kế 6 phân đoạn hoạt hình 2D toon trong không gian văn phòng 3D sống động, tạo nên 4 kết thúc độc lập: Chiến tranh lạnh, Xoay chuyển giữa chừng, Lời nói sau lưng và Cùng một phía.",
+      "Đội ngũ sản xuất đã thiết kế 6 phân đoạn hoạt hình 2D toon trong không gian văn phòng 3D sống động, tạo nên 4 kết thúc độc lập: Chiến tranh lạnh, Hạ nhiệt đúng lúc, Lời nói sau lưng và Mở lòng trước khi mở lời.",
       "Toàn bộ nhân vật từ Đạt, Lan, Vy, Tú đến Anh Hưng đều được dựng cùng hệ thống đồ họa với chính nhân vật khán giả tự tạo trong Phòng thay đồ — giúp khán phòng và bộ phim hòa làm một thế giới thống nhất.",
     ],
+  },
+];
+
+export type EqQuote = { text: string; author: string };
+
+export const EQ_QUOTES: EqQuote[] = [
+  {
+    text: "Đối diện với cảm xúc của mình và thể hiện chúng một cách phù hợp luôn cần sức mạnh, chứ không phải sự yếu đuối.",
+    author: "Fred Rogers",
+  },
+  {
+    text: "Tôi nhận ra rằng người ta sẽ quên những gì bạn nói, người ta sẽ quên những gì bạn làm, nhưng người ta sẽ không bao giờ quên cảm giác mà bạn mang lại cho họ.",
+    author: "Maya Angelou",
+  },
+  {
+    text: "Hãy chăm sóc tâm hồn mình… hãy hiểu rõ bản thân, bởi một khi hiểu rõ chính mình, ta mới có thể học được cách chăm sóc bản thân.",
+    author: "Socrates",
+  },
+  {
+    text: "Cảm xúc có thể là kẻ thù, nếu bạn để cảm xúc chi phối, bạn sẽ đánh mất chính mình. Bạn phải hòa hợp với cảm xúc của mình, bởi vì cơ thể luôn tuân theo tâm trí.",
+    author: "Bruce Lee",
+  },
+  {
+    text: "Khi giận dữ nổi lên, hãy nghĩ đến hậu quả.",
+    author: "Khổng Tử",
+  },
+  {
+    text: "Cảm xúc là thứ bạn có, chứ không phải là bản chất của bạn.",
+    author: "Shannon L. Alder",
+  },
+  {
+    text: "Để hành động một cách thông minh, cần nhiều hơn cả trí thông minh.",
+    author: "Fyodor Dostoyevsky",
+  },
+  {
+    text: "Bạn là người kiến tạo nên trải nghiệm của chính mình.",
+    author: "Lisa Feldman Barrett",
+  },
+  {
+    text: "Thay vì chống lại bất kỳ cảm xúc nào, cách tốt nhất để xua tan nó là đón nhận nó trọn vẹn, chấp nhận nó và vượt qua sự kháng cự của bạn.",
+    author: "Deepak Chopra",
+  },
+  {
+    text: "Cảm xúc, vốn là sự đau khổ, sẽ không còn là đau khổ nữa ngay khi ta hình thành được một hình ảnh rõ ràng và chính xác về nó.",
+    author: "Baruch Spinoza",
+  },
+  {
+    text: "Cảm nhận sâu sắc không phải là dấu hiệu của sự yếu đuối, mà là đặc trưng của người thực sự sống động và giàu lòng trắc ẩn.",
+    author: "Anthon St. Maarten",
+  },
+  {
+    text: "Ngay từ khi những cậu bé được dạy rằng chúng không được khóc hay thể hiện sự tổn thương, cảm giác cô đơn hoặc đau đớn, rằng chúng phải mạnh mẽ, chúng đã học cách che giấu cảm xúc thật của mình.",
+    author: "bell hooks",
+  },
+  {
+    text: "Không thể diễn tả cảm xúc bằng lời nói có nghĩa là không biến những cảm xúc đó thành của chính mình.",
+    author: "Daniel Goleman",
   },
 ];

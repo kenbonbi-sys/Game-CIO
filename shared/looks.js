@@ -35,6 +35,18 @@ export const ACCESSORIES = [
   { id: "none", label: "Không" },
   { id: "tie", label: "Cà vạt" },
   { id: "lanyard", label: "Thẻ nhân viên" },
+  { id: "bowtie", label: "Nơ cổ" },
+  { id: "scarf", label: "Khăn quàng" },
+  { id: "headphones", label: "Tai nghe" },
+  { id: "bag", label: "Túi chéo" },
+  { id: "camera", label: "Máy ảnh" },
+  { id: "popcorn", label: "Hộp bắp" },
+  { id: "medal", label: "Huy chương" },
+];
+export const GLASSES = [
+  { id: "none", label: "Không" },
+  { id: "round", label: "Kính cận" },
+  { id: "3d", label: "Kính 3D" },
 ];
 export const FACES = [
   { id: "smile", label: "Cười mỉm" },
@@ -48,8 +60,8 @@ export const HEAD_SHAPES = 9;
 
 /** Where the two genders differ, the choices each one gets (the first is the fallback); other fields are open to both. */
 export const BY_GENDER = {
-  male: { hair: ["hair", "cap"], bottom: ["pants"], acc: ["none", "tie", "lanyard"], build: ["adult", "stout"] },
-  female: { hair: ["long", "bun"], bottom: ["pants", "skirt"], acc: ["none", "lanyard"], build: ["slim", "adult"] },
+  male: { hair: ["hair", "cap"], bottom: ["pants"], acc: ["none", "tie", "lanyard", "bowtie", "scarf", "headphones", "bag", "camera", "popcorn", "medal"], build: ["adult", "stout"] },
+  female: { hair: ["long", "bun"], bottom: ["pants", "skirt"], acc: ["none", "lanyard", "bowtie", "scarf", "headphones", "bag", "camera", "popcorn", "medal"], build: ["slim", "adult"] },
 };
 /** The options of `list` that `gender` may pick for `field`. */
 export const optionsFor = (gender, field, list) => {
@@ -80,7 +92,7 @@ export function cleanLook(raw) {
     shoes: pick(SHOE_COLORS, l.shoes, SHOE_COLORS[0]),
     build: pick(only.build, l.build, only.build[0]),
     acc: pick(only.acc, l.acc, only.acc[0]),
-    glasses: l.glasses === true,
+    glasses: l.glasses === true ? "round" : pick(ids(GLASSES), l.glasses, "none"),
     face: pick(ids(FACES), l.face, "smile"),
   };
 }
@@ -107,8 +119,10 @@ export function randomLook(rand = Math.random, gender) {
     bottomColor: any(BOTTOM_COLORS.slice(0, 7)),
     shoes: any(SHOE_COLORS.slice(0, 3)),
     build: female ? any(["slim", "slim", "adult"]) : any(["adult", "adult", "stout"]),
-    acc: female ? any(["none", "none", "lanyard"]) : any(["none", "none", "lanyard", "tie"]),
-    glasses: rand() < 0.3,
+    acc: female
+      ? any(["none", "none", "none", "lanyard", "scarf", "headphones", "bag", "camera", "popcorn", "bowtie", "medal"])
+      : any(["none", "none", "none", "lanyard", "tie", "bowtie", "scarf", "headphones", "bag", "camera", "popcorn", "medal"]),
+    glasses: (() => { const r = rand(); return r < 0.22 ? "round" : r < 0.34 ? "3d" : "none"; })(),
     face: any(["smile", "grin", "calm", "neutral"]),
   });
 }
